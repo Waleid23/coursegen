@@ -25,6 +25,19 @@ export const Outline = z.object({
 });
 export type Outline = z.infer<typeof Outline>;
 
+/** Request body for POST /api/lesson. */
+export const LessonRequest = z
+  .object({
+    topic: OutlineRequest.shape.topic,
+    outline: Outline,
+    lessonIndex: z.number().int().min(0),
+  })
+  .refine((r) => r.lessonIndex < r.outline.lessons.length, {
+    message: "lessonIndex is out of range.",
+    path: ["lessonIndex"],
+  });
+export type LessonRequest = z.infer<typeof LessonRequest>;
+
 export const QuizQuestion = z.object({
   question: z.string().min(1),
   options: z

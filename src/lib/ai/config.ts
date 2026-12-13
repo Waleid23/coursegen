@@ -1,4 +1,5 @@
 import "server-only";
+import type { GroqLanguageModelChatOptions } from "@ai-sdk/groq";
 
 /**
  * Single source of truth for model names and AI call settings.
@@ -19,3 +20,19 @@ export const aiConfig = {
   firstTokenTimeoutMs: 8_000,
   maxRetries: 2,
 } as const;
+
+/**
+ * Per-model Groq options. These models "think" before answering; for lessons
+ * we keep reasoning low so the first words appear quickly.
+ */
+export function fastGroqOptions(model: string): {
+  groq: GroqLanguageModelChatOptions;
+} {
+  if (model.startsWith("openai/gpt-oss")) {
+    return { groq: { reasoningEffort: "low" } };
+  }
+  if (model.startsWith("qwen/")) {
+    return { groq: { reasoningEffort: "none" } };
+  }
+  return { groq: {} };
+}
