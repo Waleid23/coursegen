@@ -59,8 +59,15 @@ export async function POST(request: Request): Promise<Response> {
         }),
       {
         step: "lesson",
-        primaryModel: aiConfig.primaryModel,
-        fallbackModel: aiConfig.fallbackModel,
+        // If the last try stalled mid-stream, start with the other model.
+        primaryModel:
+          regenerate === "cut_off"
+            ? aiConfig.fallbackModel
+            : aiConfig.primaryModel,
+        fallbackModel:
+          regenerate === "cut_off"
+            ? aiConfig.primaryModel
+            : aiConfig.fallbackModel,
         timeoutMs: aiConfig.firstTokenTimeoutMs,
         maxRetries: aiConfig.maxRetries,
         signal: request.signal,

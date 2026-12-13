@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CourseView } from "@/components/CourseView";
 import type { LessonState } from "@/components/LessonCard";
 import { StatusBanner } from "@/components/StatusBanner";
@@ -8,6 +8,7 @@ import { TopicForm } from "@/components/TopicForm";
 import {
   ApiCallError,
   fetchOutline,
+  fetchQuiz,
   isAbortError,
   streamLesson,
 } from "@/lib/client/api";
@@ -25,6 +26,15 @@ type Notice = {
 const SLOW_HINT_MS = 9_000;
 
 const RATE_LIMIT_MESSAGE = "Our free AI quota is busy — try again in a minute.";
+
+/** Short rate limits are waited out automatically (with a countdown). */
+const MAX_AUTO_WAIT_S = 60;
+const MAX_AUTO_WAITS = 3;
+const DEFAULT_RATE_LIMIT_WAIT_S = 30;
+
+function isRateLimit(error: unknown): boolean {
+  return error instanceof ApiCallError && error.code === "rate_limited";
+}
 
 function toNotice(error: unknown): Notice {
   if (error instanceof ApiCallError) {
@@ -53,7 +63,13 @@ export default function Home() {
   const [lessons, setLessons] = useState<LessonState[]>([]);
   const [current, setCurrent] = useState(0);
   const [slow, setSlow] = useState(false);
+  const [waitLeft, setWaitLeft] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Latest lessons, for async code that runs after a click (avoids stale state).
+  const lessonsRef = useRef<LessonState[]>([]);
+  useEffect(() => {
+    lessonsRef.current = lessons;
+  }, [lessons]);
 
   const busy = phase === "outline" || phase === "lessons";
 
@@ -106,7 +122,7 @@ export default function Home() {
     courseTopic: string,
     signal: AbortSignal,
     userRetry: boolean,
-  ): Promise<void> {
+  ): Promise<string> {
     const base = { topic: courseTopic, outline: plan, lessonIndex: index };
     updateLesson(index, {
       status: "streaming",
@@ -124,7 +140,7 @@ export default function Home() {
       );
       if (validateLesson(first).ok) {
         updateLesson(index, { status: "done" });
-        return;
+        return first;
       }
       reason = "validation";
     } catch (error) {
@@ -135,58 +151,161 @@ export default function Home() {
     }
 
     updateLesson(index, { status: "improving", markdown: "" });
+    let final: string;
     try {
-      await streamInto(index, { ...base, regenerate: reason }, signal);
+      final = await streamInto(index, { ...base, regenerate: reason }, signal);
     } catch (error) {
       // Keep the first (imperfect but complete) version rather than nothing.
       if (isAbortError(error) || first === null) throw error;
+      final = first;
       updateLesson(index, { markdown: first });
     }
     updateLesson(index, { status: "done" });
+    return final;
   }
 
-  /** Runs the given lessons one at a time, in order. */
-  async function runLessons(
-    indices: number[],
+  /** Creates the verified practice quiz for a finished lesson. */
+  async function generateQuiz(
+    index: number,
+    plan: Outline,
+    courseTopic: string,
+    markdown: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    updateLesson(index, {
+      quizStatus: "loading",
+      quiz: undefined,
+      quizFlagged: undefined,
+      quizError: undefined,
+    });
+    const { quiz, flagged } = await fetchQuiz(
+      {
+        topic: courseTopic,
+        lessonTitle: plan.lessons[index].title,
+        lessonMarkdown: markdown,
+      },
+      signal,
+    );
+    updateLesson(index, { quizStatus: "done", quiz, quizFlagged: flagged });
+  }
+
+  /** Counts down `seconds` in the status bar. Rejects if the user stops. */
+  async function waitWithCountdown(seconds: number, signal: AbortSignal) {
+    for (let left = seconds; left > 0; left--) {
+      setWaitLeft(left);
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, 1000);
+        signal.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(timer);
+            reject(new DOMException("Stopped", "AbortError"));
+          },
+          { once: true },
+        );
+      });
+    }
+    setWaitLeft(null);
+  }
+
+  /**
+   * Runs tasks one at a time, in order (protects the free-tier rate limit).
+   * Each task writes the lesson (unless `lesson` is false) and then its quiz.
+   * When the free quota is briefly exhausted, waits and continues on its own.
+   */
+  async function runTasks(
+    tasks: Array<{ index: number; lesson: boolean }>,
     plan: Outline,
     courseTopic: string,
     userRetry = false,
   ) {
     const controller = new AbortController();
+    const signal = controller.signal;
     abortRef.current = controller;
     setNotice(null);
     setPhase("lessons");
+    let autoWaits = 0;
 
-    for (const i of indices) {
-      setCurrent(i);
-      try {
-        await generateLesson(
-          i,
-          plan,
-          courseTopic,
-          controller.signal,
-          userRetry,
-        );
-      } catch (error) {
-        if (isAbortError(error)) {
-          updateLesson(i, { status: "stopped" });
-          setPhase("stopped");
-          return;
-        }
-        updateLesson(i, { status: "error", error: lessonError(error) });
-        if (error instanceof ApiCallError && error.code === "rate_limited") {
-          // Both models are busy; continuing would just fail too.
-          setNotice({
-            kind: "warning",
-            message: RATE_LIMIT_MESSAGE,
-            action: "resume",
-          });
-          setPhase("stopped");
-          return;
+    /** True if we waited out a short rate limit and should redo the step. */
+    async function waitIfRateLimited(error: unknown): Promise<boolean> {
+      if (!(error instanceof ApiCallError && error.code === "rate_limited")) {
+        return false;
+      }
+      const seconds = error.retryAfterSeconds ?? DEFAULT_RATE_LIMIT_WAIT_S;
+      if (autoWaits < MAX_AUTO_WAITS && seconds <= MAX_AUTO_WAIT_S) {
+        autoWaits++;
+        await waitWithCountdown(seconds + 1, signal);
+        return true;
+      }
+      // Long wait or repeated limits: stop and let the user try later.
+      setNotice({
+        kind: "warning",
+        message: RATE_LIMIT_MESSAGE,
+        action: "resume",
+      });
+      setPhase("stopped");
+      return false;
+    }
+
+    try {
+      for (const task of tasks) {
+        const i = task.index;
+        setCurrent(i);
+        let needLesson = task.lesson;
+        let markdown = lessonsRef.current[i]?.markdown ?? "";
+
+        for (;;) {
+          if (needLesson) {
+            try {
+              markdown = await generateLesson(
+                i,
+                plan,
+                courseTopic,
+                signal,
+                userRetry,
+              );
+              needLesson = false;
+            } catch (error) {
+              if (isAbortError(error)) throw error;
+              if (await waitIfRateLimited(error)) continue;
+              updateLesson(i, { status: "error", error: lessonError(error) });
+              if (isRateLimit(error)) return;
+              break; // no lesson text, so no quiz
+            }
+          }
+
+          try {
+            await generateQuiz(i, plan, courseTopic, markdown, signal);
+          } catch (error) {
+            if (isAbortError(error)) throw error;
+            if (await waitIfRateLimited(error)) continue;
+            updateLesson(i, {
+              quizStatus: "error",
+              quizError: isRateLimit(error)
+                ? RATE_LIMIT_MESSAGE
+                : "Couldn't create the quiz.",
+            });
+            if (isRateLimit(error)) return;
+          }
+          break;
         }
       }
+      setPhase("done");
+    } catch (error) {
+      if (!isAbortError(error)) throw error;
+      // User pressed Stop: mark whatever was in progress.
+      setWaitLeft(null);
+      setLessons((prev) =>
+        prev.map((l) =>
+          l.status === "streaming" || l.status === "improving"
+            ? { ...l, status: "stopped" }
+            : l.quizStatus === "loading"
+              ? { ...l, quizStatus: "stopped" }
+              : l,
+        ),
+      );
+      setPhase("stopped");
     }
-    setPhase("done");
   }
 
   async function buildCourse(newTopic: string) {
@@ -218,40 +337,58 @@ export default function Home() {
         goal: l.goal,
         markdown: "",
         status: "pending",
+        quizStatus: "none",
       })),
     );
-    await runLessons(
-      plan.lessons.map((_, i) => i),
+    await runTasks(
+      plan.lessons.map((_, i) => ({ index: i, lesson: true })),
       plan,
       newTopic,
     );
   }
 
   function retryLesson(index: number) {
-    if (outline) void runLessons([index], outline, topic, true);
+    if (outline) void runTasks([{ index, lesson: true }], outline, topic, true);
+  }
+
+  function retryQuiz(index: number) {
+    if (outline) void runTasks([{ index, lesson: false }], outline, topic);
+  }
+
+  /** Everything not finished yet: lessons to write, and quizzes to create. */
+  function unfinishedTasks() {
+    return lessons.flatMap((l, index) =>
+      l.status !== "done"
+        ? [{ index, lesson: true }]
+        : l.quizStatus !== "done"
+          ? [{ index, lesson: false }]
+          : [],
+    );
   }
 
   function resume() {
-    if (!outline) return;
-    const unfinished = lessons
-      .map((l, i) => (l.status === "done" ? -1 : i))
-      .filter((i) => i >= 0);
-    if (unfinished.length) void runLessons(unfinished, outline, topic, true);
+    const tasks = unfinishedTasks();
+    if (outline && tasks.length) void runTasks(tasks, outline, topic, true);
   }
 
   function stop() {
     abortRef.current?.abort();
   }
 
-  const unfinishedCount = lessons.filter((l) => l.status !== "done").length;
+  const unfinishedCount = unfinishedTasks().length;
+  const currentLesson = lessons[current];
   const statusText =
     phase === "outline"
       ? "Planning your course…"
-      : slow
-        ? "Taking longer than usual — retrying…"
-        : lessons[current]?.status === "improving"
-          ? `Improving lesson ${current + 1}…`
-          : `Writing lesson ${current + 1} of ${lessons.length}…`;
+      : waitLeft !== null
+        ? `Free AI quota is busy — continuing in ${waitLeft}s…`
+        : slow
+          ? "Taking longer than usual — retrying…"
+          : currentLesson?.status === "improving"
+            ? `Improving lesson ${current + 1}…`
+            : currentLesson?.quizStatus === "loading"
+              ? `Creating quiz for lesson ${current + 1} of ${lessons.length}…`
+              : `Writing lesson ${current + 1} of ${lessons.length}…`;
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
@@ -294,7 +431,7 @@ export default function Home() {
       {phase === "stopped" && !notice && unfinishedCount > 0 && (
         <StatusBanner
           kind="info"
-          message={`Generation stopped. ${unfinishedCount} lesson${unfinishedCount === 1 ? "" : "s"} unfinished.`}
+          message={`Generation stopped. ${unfinishedCount} step${unfinishedCount === 1 ? "" : "s"} unfinished.`}
           action={{ label: "Resume", onClick: resume }}
         />
       )}
@@ -304,6 +441,7 @@ export default function Home() {
           outline={outline}
           lessons={lessons}
           onRetryLesson={busy ? undefined : retryLesson}
+          onRetryQuiz={busy ? undefined : retryQuiz}
         />
       )}
     </main>

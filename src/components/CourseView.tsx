@@ -6,9 +6,15 @@ type Props = {
   lessons: LessonState[];
   /** Undefined while a generation is running (retry disabled). */
   onRetryLesson?: (index: number) => void;
+  onRetryQuiz?: (index: number) => void;
 };
 
-export function CourseView({ outline, lessons, onRetryLesson }: Props) {
+export function CourseView({
+  outline,
+  lessons,
+  onRetryLesson,
+  onRetryQuiz,
+}: Props) {
   return (
     <section className="flex flex-col gap-6">
       <header>
@@ -23,6 +29,7 @@ export function CourseView({ outline, lessons, onRetryLesson }: Props) {
           index={i}
           lesson={lesson}
           onRetry={onRetryLesson ? () => onRetryLesson(i) : undefined}
+          onRetryQuiz={onRetryQuiz ? () => onRetryQuiz(i) : undefined}
         />
       ))}
     </section>

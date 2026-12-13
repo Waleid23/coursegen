@@ -141,6 +141,7 @@ export async function withRetry<T>(
   let retriesLeft = maxRetries;
   let retriesUsedOnModel = 0;
   let attempt = 0;
+  let soonestRetryAfter: number | undefined;
 
   const switchToFallback = (freshRetries: boolean): boolean => {
     if (modelIndex >= models.length - 1) return false;
@@ -183,8 +184,12 @@ export async function withRetry<T>(
       if (outcome === "aborted") throw abortError();
 
       if (outcome === "rate_limited") {
+        const wait = retryAfterSeconds(error);
+        if (wait !== undefined) {
+          soonestRetryAfter = Math.min(soonestRetryAfter ?? wait, wait);
+        }
         if (switchToFallback(true)) continue;
-        throw new RateLimitedError(retryAfterSeconds(error));
+        throw new RateLimitedError(soonestRetryAfter);
       }
 
       if (outcome === "model_error") {

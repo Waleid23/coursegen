@@ -40,22 +40,53 @@ export const LessonRequest = z
   });
 export type LessonRequest = z.infer<typeof LessonRequest>;
 
-export const QuizQuestion = z.object({
-  question: z.string().min(1),
+export const LESSON_MARKDOWN_MAX = 12_000;
+
+/** One question as the AI generates it. */
+export const GeneratedQuestion = z.object({
+  question: z.string().min(1).max(300),
   options: z
-    .array(z.string().min(1))
+    .array(z.string().min(1).max(200))
     .length(4)
     .refine((opts) => new Set(opts).size === opts.length, {
       message: "Options must be distinct.",
     }),
   correctIndex: z.number().int().min(0).max(3),
   explanation: z.string().max(300),
+});
+export type GeneratedQuestion = z.infer<typeof GeneratedQuestion>;
+
+/** AI output schema for the quiz step. */
+export const GeneratedQuiz = z.object({
+  questions: z.array(GeneratedQuestion).length(3),
+});
+
+/** A question as stored and shown in the app. */
+export const QuizQuestion = GeneratedQuestion.extend({
   sourceChunkIds: z.array(z.string()).optional(),
+  /** The verifier still disagreed with the answer key after one retry. */
+  flagged: z.boolean().optional(),
 });
 export type QuizQuestion = z.infer<typeof QuizQuestion>;
 
 export const Quiz = z.object({ questions: z.array(QuizQuestion).length(3) });
 export type Quiz = z.infer<typeof Quiz>;
+
+/** Verifier output: the option it picks for each question, in order. */
+export const VerifierAnswers = z.object({
+  answers: z.array(z.number().int().min(0).max(3)).min(1).max(3),
+});
+
+/** Request body for POST /api/quiz. */
+export const QuizRequest = z.object({
+  topic: OutlineRequest.shape.topic,
+  lessonTitle: z.string().min(1).max(120),
+  lessonMarkdown: z.string().min(1).max(LESSON_MARKDOWN_MAX),
+});
+export type QuizRequest = z.infer<typeof QuizRequest>;
+
+/** Response body from POST /api/quiz. */
+export type QuizResponse = { quiz: Quiz; flagged: boolean };
 
 export const Course = z.object({
   id: z.string(),

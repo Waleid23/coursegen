@@ -1,8 +1,12 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Quiz } from "@/components/Quiz";
+import type { Quiz as QuizData } from "@/lib/schemas";
 
 export type LessonStatus =
   "pending" | "streaming" | "improving" | "done" | "stopped" | "error";
+
+export type QuizStatus = "none" | "loading" | "done" | "stopped" | "error";
 
 export type LessonState = {
   title: string;
@@ -10,6 +14,10 @@ export type LessonState = {
   markdown: string;
   status: LessonStatus;
   error?: string;
+  quizStatus: QuizStatus;
+  quiz?: QuizData;
+  quizFlagged?: boolean;
+  quizError?: string;
 };
 
 const statusLabel: Record<LessonStatus, string | null> = {
@@ -26,9 +34,11 @@ type Props = {
   lesson: LessonState;
   /** Shown on failed/stopped lessons when no other generation is running. */
   onRetry?: () => void;
+  /** Shown when the quiz failed or was stopped and nothing else is running. */
+  onRetryQuiz?: () => void;
 };
 
-export function LessonCard({ index, lesson, onRetry }: Props) {
+export function LessonCard({ index, lesson, onRetry, onRetryQuiz }: Props) {
   const label = statusLabel[lesson.status];
   const canRetry =
     onRetry && (lesson.status === "error" || lesson.status === "stopped");
@@ -85,6 +95,41 @@ export function LessonCard({ index, lesson, onRetry }: Props) {
           )}
         </div>
       )}
+
+      {lesson.status === "done" && lesson.quizStatus === "loading" && (
+        <p
+          role="status"
+          className="mt-6 rounded-lg bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400"
+        >
+          Creating practice quiz and double-checking the answers…
+        </p>
+      )}
+      {lesson.quiz && lesson.quizStatus === "done" && (
+        <Quiz
+          key={lesson.quiz.questions[0]?.question}
+          quiz={lesson.quiz}
+          lessonIndex={index}
+        />
+      )}
+      {lesson.status === "done" &&
+        (lesson.quizStatus === "error" || lesson.quizStatus === "stopped") && (
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-lg bg-zinc-50 px-4 py-3 text-sm text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+            <span>
+              {lesson.quizStatus === "error"
+                ? (lesson.quizError ?? "Couldn't create the quiz.")
+                : "Quiz not created yet."}
+            </span>
+            {onRetryQuiz && (
+              <button
+                type="button"
+                onClick={onRetryQuiz}
+                className="shrink-0 rounded-md border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+              >
+                {lesson.quizStatus === "error" ? "Retry quiz" : "Create quiz"}
+              </button>
+            )}
+          </div>
+        )}
     </article>
   );
 }

@@ -10,6 +10,12 @@ export const aiConfig = {
   primaryModel: process.env.PRIMARY_MODEL || "openai/gpt-oss-120b",
   // A different model family: Groq rate limits are per model.
   fallbackModel: process.env.FALLBACK_MODEL || "qwen/qwen3.8-27b",
+  /**
+   * Quiz questions use a different model than lessons: on Groq's free tier
+   * each model has its own tokens-per-minute budget (~8k), so spreading the
+   * work lets a whole course finish without hitting the limit.
+   */
+  quizModel: process.env.QUIZ_MODEL || "qwen/qwen3.8-27b",
   verifierModel: process.env.VERIFIER_MODEL || "openai/gpt-oss-20b",
   topicCheckModel:
     process.env.TOPIC_CHECK_MODEL || "openai/gpt-oss-safeguard-20b",
@@ -24,8 +30,9 @@ export const aiConfig = {
 } as const;
 
 /**
- * Per-model Groq options. These models "think" before answering; for lessons
- * we keep reasoning low so the first words appear quickly.
+ * Per-model Groq options. These models "think" before answering, and thinking
+ * tokens count against the free-tier limit; for lessons, quizzes and the
+ * verifier we keep reasoning low (faster, and uses less quota).
  */
 export function fastGroqOptions(model: string): {
   groq: GroqLanguageModelChatOptions;

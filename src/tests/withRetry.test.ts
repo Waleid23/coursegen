@@ -114,6 +114,16 @@ describe("withRetry", () => {
     expect(calls).toEqual(["primary", "fallback"]);
   });
 
+  it("reports the sooner retry-after of the two rate-limited models", async () => {
+    const { fn } = scripted(
+      fail(apiError(429, { responseHeaders: { "retry-after": "8" } })),
+      fail(apiError(429, { responseHeaders: { "retry-after": "40" } })),
+    );
+    await expect(withRetry(fn, opts())).rejects.toMatchObject({
+      retryAfterSeconds: 8,
+    });
+  });
+
   it("switches to the fallback when the primary model doesn't exist (404)", async () => {
     const { fn, calls } = scripted(fail(apiError(404)), ok);
     const result = await withRetry(fn, opts());

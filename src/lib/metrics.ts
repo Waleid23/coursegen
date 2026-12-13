@@ -20,6 +20,13 @@ export type MetricEvent =
       wordCount: number;
       regeneration: "validation" | "cut_off" | "user" | null;
     }
+  | {
+      type: "quiz_verification";
+      agreedFirstTry: number;
+      fixedByRegeneration: number;
+      flagged: number;
+      unverified: number;
+    }
   | { type: "lesson_stream_error"; model: string; reason: "stalled" | "error" };
 
 const counters = new Map<string, number>();
