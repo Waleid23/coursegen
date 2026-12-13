@@ -10,6 +10,8 @@ export const LIMITS = {
   ai: 80,
   /** Problem reports. */
   report: 20,
+  /** Share links created. */
+  share: 10,
 } as const;
 export type LimitBucket = keyof typeof LIMITS;
 

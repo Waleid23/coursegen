@@ -144,22 +144,37 @@ export const ReportRequest = z.object({
 });
 export type ReportRequest = z.infer<typeof ReportRequest>;
 
+export const SavedLesson = z.object({
+  title: z.string().min(1).max(120),
+  markdown: z.string().max(LESSON_MARKDOWN_MAX),
+  quiz: Quiz.optional(),
+  quizFlagged: z.boolean().optional(),
+});
+
+/** A finished course (saved in the browser, or shared). */
 export const Course = z.object({
-  id: z.string(),
-  topic: z.string(),
-  createdAt: z.string(),
+  id: z.string().min(1).max(64),
+  topic: Topic,
+  createdAt: z.string().max(40),
   usedNotes: z.boolean(),
   outline: Outline,
-  lessons: z.array(
-    z.object({
-      title: z.string(),
-      markdown: z.string(),
-      quiz: Quiz.optional(),
-      quizFlagged: z.boolean().optional(),
-    }),
-  ),
+  lessons: z.array(SavedLesson).min(1).max(5),
+  /** Note chunks, so citation chips keep working. */
+  noteChunks: z.array(NoteChunkSchema).max(30).optional(),
+  /** Full notes text — kept in the browser only, never shared. */
+  notes: Notes.optional(),
+  /** Set once the course has been shared. */
+  shareId: z.string().max(32).optional(),
 });
 export type Course = z.infer<typeof Course>;
+
+/** Request body for POST /api/share. */
+export const ShareRequest = z.object({
+  course: Course,
+  /** The user agreed to share a course built from their notes. */
+  confirmNotes: z.boolean(),
+});
+export type ShareRequest = z.infer<typeof ShareRequest>;
 
 export type ApiErrorCode =
   | "invalid_input"

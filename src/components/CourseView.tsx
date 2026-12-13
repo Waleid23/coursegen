@@ -1,5 +1,6 @@
 import { AccuracyNotice } from "@/components/AccuracyNotice";
 import { LessonCard, type LessonState } from "@/components/LessonCard";
+import type { ReactNode } from "react";
 import type { NoteChunk } from "@/lib/notes";
 import type { Outline } from "@/lib/schemas";
 
@@ -9,6 +10,8 @@ type Props = {
   /** The user's note chunks; empty when the course wasn't built from notes. */
   chunks: NoteChunk[];
   topic: string;
+  /** Extra controls under the course header (e.g. the Share button). */
+  actions?: ReactNode;
   /** Undefined while a generation is running (retry disabled). */
   onRetryLesson?: (index: number) => void;
   onRetryQuiz?: (index: number) => void;
@@ -19,6 +22,7 @@ export function CourseView({
   lessons,
   chunks,
   topic,
+  actions,
   onRetryLesson,
   onRetryQuiz,
 }: Props) {
@@ -41,6 +45,7 @@ export function CourseView({
           {outline.summary}
         </p>
       </header>
+      {actions}
       <AccuracyNotice usedNotes={chunks.length > 0} />
       {lessons.map((lesson, i) => (
         <LessonCard

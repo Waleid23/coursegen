@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { CourseView } from "@/components/CourseView";
+import type { LessonState } from "@/components/LessonCard";
+import { loadSharedCourse } from "@/lib/share";
+
+export const metadata: Metadata = {
+  title: "Shared course · CourseCraft",
+  robots: { index: false }, // shared links are unlisted
+};
+
+export default function SharedCoursePage({
+  params,
+}: PageProps<"/course/[id]">) {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
+      <header className="flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="text-2xl font-bold focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+        >
+          CourseCraft
+        </Link>
+        <Link
+          href="/"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          Build your own course
+        </Link>
+      </header>
+      <Suspense
+        fallback={
+          <p role="status" className="text-zinc-500">
+            Loading course…
+          </p>
+        }
+      >
+        {params.then(({ id }) => (
+          <SharedCourse id={id} />
+        ))}
+      </Suspense>
+    </main>
+  );
+}
+
+async function SharedCourse({ id }: { id: string }) {
+  await io(); // a per-request database read follows: never prerender it
+  const course = await loadSharedCourse(id);
+  if (!course) notFound();
+
+  const lessons: LessonState[] = course.lessons.map((l, i) => ({
+    title: l.title,
+    goal: course.outline.lessons[i]?.goal ?? "",
+    markdown: l.markdown,
+    status: "done",
+    quizStatus: l.quiz ? "done" : "none",
+    quiz: l.quiz,
+    quizFlagged: l.quizFlagged,
+  }));
+
+  return (
+    <>
+      <p className="text-sm text-zinc-500">
+        Someone shared this course with you. Shared links expire after 30 days.
+      </p>
+      <CourseView
+        outline={course.outline}
+        lessons={lessons}
+        chunks={course.noteChunks ?? []}
+        topic={course.topic}
+      />
+    </>
+  );
+}

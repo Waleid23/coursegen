@@ -37,17 +37,18 @@ const tooLarge = () =>
  */
 export async function readJson(
   request: Request,
+  maxChars = MAX_BODY_CHARS,
 ): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
   // Cheap check first; the header can be missing or wrong, so check again.
   const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > MAX_BODY_CHARS * 4) return { ok: false, response: tooLarge() };
+  if (declared > maxChars * 4) return { ok: false, response: tooLarge() };
   let text: string;
   try {
     text = await request.text();
   } catch {
     return { ok: false, response: tooLarge() };
   }
-  if (text.length > MAX_BODY_CHARS) return { ok: false, response: tooLarge() };
+  if (text.length > maxChars) return { ok: false, response: tooLarge() };
   try {
     return { ok: true, body: JSON.parse(text) };
   } catch {
@@ -85,6 +86,7 @@ const LIMIT_MESSAGES: Record<LimitBucket, string> = {
   course: `You've built ${LIMITS.course} courses this hour — that's the free limit.`,
   ai: "You've made a lot of requests this hour — please take a short break.",
   report: "Thanks — you've sent a lot of reports this hour.",
+  share: "You've shared a lot of courses this hour — please try again later.",
 };
 
 /** Per-IP limit check. Returns a 429 Response if over the limit. */

@@ -13,8 +13,13 @@ export type KV = {
   set(key: string, value: unknown, opts: { ex: number }): Promise<unknown>;
 };
 
+type MemoryEntry = { value: unknown; expires: number };
+
 function memoryKV(): KV {
-  const store = new Map<string, { value: unknown; expires: number }>();
+  // Kept on globalThis: in dev, Next loads route handlers and pages as
+  // separate module copies, and they must see the same store.
+  const g = globalThis as { __ccMemoryKV?: Map<string, MemoryEntry> };
+  const store = (g.__ccMemoryKV ??= new Map<string, MemoryEntry>());
   return {
     async get<T>(key: string) {
       const hit = store.get(key);
