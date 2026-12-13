@@ -27,6 +27,12 @@ export type MetricEvent =
       flagged: number;
       unverified: number;
     }
+  | {
+      type: "citations";
+      step: "lesson" | "quiz";
+      valid: number;
+      bad: number;
+    }
   | { type: "lesson_stream_error"; model: string; reason: "stalled" | "error" };
 
 const counters = new Map<string, number>();

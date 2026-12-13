@@ -12,8 +12,14 @@ import {
   isAbortError,
   streamLesson,
 } from "@/lib/client/api";
+import { chunkNotes, type NoteChunk, validateCitations } from "@/lib/notes";
 import type { LessonRequest, Outline } from "@/lib/schemas";
 import { validateLesson } from "@/lib/validate";
+
+/** What the course is built from. */
+type CourseInput = { topic: string; notes: string; chunks: NoteChunk[] };
+
+const EMPTY_INPUT: CourseInput = { topic: "", notes: "", chunks: [] };
 
 type Phase = "idle" | "outline" | "lessons" | "done" | "stopped" | "error";
 type Notice = {
@@ -58,7 +64,7 @@ function lessonError(error: unknown): string {
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [topic, setTopic] = useState("");
+  const [input, setInput] = useState<CourseInput>(EMPTY_INPUT);
   const [outline, setOutline] = useState<Outline | null>(null);
   const [lessons, setLessons] = useState<LessonState[]>([]);
   const [current, setCurrent] = useState(0);
@@ -119,11 +125,16 @@ export default function Home() {
   async function generateLesson(
     index: number,
     plan: Outline,
-    courseTopic: string,
+    input: CourseInput,
     signal: AbortSignal,
     userRetry: boolean,
   ): Promise<string> {
-    const base = { topic: courseTopic, outline: plan, lessonIndex: index };
+    const base = {
+      topic: input.topic,
+      notes: input.notes || undefined,
+      outline: plan,
+      lessonIndex: index,
+    };
     updateLesson(index, {
       status: "streaming",
       markdown: "",
@@ -138,10 +149,7 @@ export default function Home() {
         { ...base, regenerate: userRetry ? "user" : undefined },
         signal,
       );
-      if (validateLesson(first).ok) {
-        updateLesson(index, { status: "done" });
-        return first;
-      }
+      if (validateLesson(first).ok) return finishLesson(index, first, input);
       reason = "validation";
     } catch (error) {
       if (!(error instanceof ApiCallError && error.code === "cut_off")) {
@@ -158,17 +166,24 @@ export default function Home() {
       // Keep the first (imperfect but complete) version rather than nothing.
       if (isAbortError(error) || first === null) throw error;
       final = first;
-      updateLesson(index, { markdown: first });
     }
-    updateLesson(index, { status: "done" });
-    return final;
+    return finishLesson(index, final, input);
+  }
+
+  /** Saves the final text with invented citations removed. */
+  function finishLesson(index: number, text: string, input: CourseInput) {
+    const clean = input.chunks.length
+      ? validateCitations(text, new Set(input.chunks.map((c) => c.id))).text
+      : text;
+    updateLesson(index, { status: "done", markdown: clean });
+    return clean;
   }
 
   /** Creates the verified practice quiz for a finished lesson. */
   async function generateQuiz(
     index: number,
     plan: Outline,
-    courseTopic: string,
+    input: CourseInput,
     markdown: string,
     signal: AbortSignal,
   ): Promise<void> {
@@ -178,11 +193,19 @@ export default function Home() {
       quizFlagged: undefined,
       quizError: undefined,
     });
+    // Send only the note chunks this lesson actually cited.
+    const cited = input.chunks.length
+      ? validateCitations(markdown, new Set(input.chunks.map((c) => c.id))).used
+      : [];
+    const noteChunks = input.chunks
+      .filter((c) => cited.includes(c.id))
+      .slice(0, 8);
     const { quiz, flagged } = await fetchQuiz(
       {
-        topic: courseTopic,
+        topic: input.topic,
         lessonTitle: plan.lessons[index].title,
         lessonMarkdown: markdown,
+        ...(noteChunks.length ? { noteChunks } : {}),
       },
       signal,
     );
@@ -216,7 +239,7 @@ export default function Home() {
   async function runTasks(
     tasks: Array<{ index: number; lesson: boolean }>,
     plan: Outline,
-    courseTopic: string,
+    input: CourseInput,
     userRetry = false,
   ) {
     const controller = new AbortController();
@@ -260,7 +283,7 @@ export default function Home() {
               markdown = await generateLesson(
                 i,
                 plan,
-                courseTopic,
+                input,
                 signal,
                 userRetry,
               );
@@ -275,7 +298,7 @@ export default function Home() {
           }
 
           try {
-            await generateQuiz(i, plan, courseTopic, markdown, signal);
+            await generateQuiz(i, plan, input, markdown, signal);
           } catch (error) {
             if (isAbortError(error)) throw error;
             if (await waitIfRateLimited(error)) continue;
@@ -308,10 +331,15 @@ export default function Home() {
     }
   }
 
-  async function buildCourse(newTopic: string) {
+  async function buildCourse(newTopic: string, newNotes: string) {
+    const newInput: CourseInput = {
+      topic: newTopic,
+      notes: newNotes,
+      chunks: chunkNotes(newNotes),
+    };
     const controller = new AbortController();
     abortRef.current = controller;
-    setTopic(newTopic);
+    setInput(newInput);
     setNotice(null);
     setOutline(null);
     setLessons([]);
@@ -319,7 +347,7 @@ export default function Home() {
 
     let plan: Outline;
     try {
-      plan = await fetchOutline(newTopic, controller.signal);
+      plan = await fetchOutline(newTopic, newNotes, controller.signal);
     } catch (error) {
       if (isAbortError(error)) {
         setPhase("idle");
@@ -343,16 +371,16 @@ export default function Home() {
     await runTasks(
       plan.lessons.map((_, i) => ({ index: i, lesson: true })),
       plan,
-      newTopic,
+      newInput,
     );
   }
 
   function retryLesson(index: number) {
-    if (outline) void runTasks([{ index, lesson: true }], outline, topic, true);
+    if (outline) void runTasks([{ index, lesson: true }], outline, input, true);
   }
 
   function retryQuiz(index: number) {
-    if (outline) void runTasks([{ index, lesson: false }], outline, topic);
+    if (outline) void runTasks([{ index, lesson: false }], outline, input);
   }
 
   /** Everything not finished yet: lessons to write, and quizzes to create. */
@@ -368,7 +396,7 @@ export default function Home() {
 
   function resume() {
     const tasks = unfinishedTasks();
-    if (outline && tasks.length) void runTasks(tasks, outline, topic, true);
+    if (outline && tasks.length) void runTasks(tasks, outline, input, true);
   }
 
   function stop() {
@@ -420,7 +448,10 @@ export default function Home() {
           message={notice.message}
           action={
             notice.action === "retry_outline"
-              ? { label: "Retry", onClick: () => void buildCourse(topic) }
+              ? {
+                  label: "Retry",
+                  onClick: () => void buildCourse(input.topic, input.notes),
+                }
               : notice.action === "resume"
                 ? { label: "Try again", onClick: resume }
                 : undefined
@@ -440,6 +471,7 @@ export default function Home() {
         <CourseView
           outline={outline}
           lessons={lessons}
+          chunks={input.chunks}
           onRetryLesson={busy ? undefined : retryLesson}
           onRetryQuiz={busy ? undefined : retryQuiz}
         />

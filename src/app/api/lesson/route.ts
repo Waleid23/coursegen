@@ -6,6 +6,11 @@ import { hasGroqKey } from "@/lib/ai/provider";
 import { withRetry } from "@/lib/ai/withRetry";
 import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
 import { recordMetric } from "@/lib/metrics";
+import {
+  chunkNotes,
+  selectRelevantChunks,
+  validateCitations,
+} from "@/lib/notes";
 import { LessonRequest } from "@/lib/schemas";
 import { validateLesson } from "@/lib/validate";
 
@@ -27,6 +32,14 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(message, 400, "invalid_input");
   }
   const { topic, outline, lessonIndex, regenerate } = parsed.data;
+  const allChunks = chunkNotes(parsed.data.notes ?? "");
+  const lesson = outline.lessons[lessonIndex];
+  // Only the chunks relevant to this lesson (free-tier token budget).
+  const lessonChunks = selectRelevantChunks(
+    allChunks,
+    `${lesson.title} ${lesson.goal}`,
+  );
+  const validIds = new Set(allChunks.map((c) => c.id));
 
   try {
     const result = await withRetry(
@@ -35,8 +48,18 @@ export async function POST(request: Request): Promise<Response> {
           model,
           signal,
           instructions: lessonPrompt.instructions,
-          prompt: lessonPrompt.build(topic, outline, lessonIndex),
+          prompt: lessonPrompt.build(topic, outline, lessonIndex, lessonChunks),
           onFinish(fullText) {
+            if (allChunks.length) {
+              // The client strips bad citations when rendering; count them here.
+              const cites = validateCitations(fullText, validIds);
+              recordMetric({
+                type: "citations",
+                step: "lesson",
+                valid: cites.validCount,
+                bad: cites.badCount,
+              });
+            }
             const check = validateLesson(fullText);
             recordMetric({
               type: "lesson_validation",

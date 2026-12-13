@@ -1,27 +1,29 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { NotesInput } from "@/components/NotesInput";
 import { OutlineRequest, TOPIC_MAX } from "@/lib/schemas";
 
 type Props = {
   disabled: boolean;
-  onSubmit: (topic: string) => void;
+  onSubmit: (topic: string, notes: string) => void;
 };
 
 export function TopicForm({ disabled, onSubmit }: Props) {
   const [topic, setTopic] = useState("");
+  const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // Same Zod schema the server uses.
-    const parsed = OutlineRequest.safeParse({ topic });
+    const parsed = OutlineRequest.safeParse({ topic, notes });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Invalid topic.");
       return;
     }
     setError(null);
-    onSubmit(parsed.data.topic);
+    onSubmit(parsed.data.topic, notes.trim());
   }
 
   return (
@@ -55,6 +57,7 @@ export function TopicForm({ disabled, onSubmit }: Props) {
       >
         {error ?? `${topic.trim().length}/${TOPIC_MAX} characters`}
       </p>
+      <NotesInput value={notes} onChange={setNotes} disabled={disabled} />
     </form>
   );
 }

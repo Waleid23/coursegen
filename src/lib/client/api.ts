@@ -59,9 +59,11 @@ async function postJson(
 
 export async function fetchOutline(
   topic: string,
+  notes: string,
   signal: AbortSignal,
 ): Promise<Outline> {
-  const res = await postJson("/api/outline", { topic }, signal);
+  const body = notes ? { topic, notes } : { topic };
+  const res = await postJson("/api/outline", body, signal);
   if (!res.ok) throw await readError(res);
   return Outline.parse(await res.json());
 }

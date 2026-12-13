@@ -1,6 +1,6 @@
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { LessonMarkdown } from "@/components/LessonMarkdown";
 import { Quiz } from "@/components/Quiz";
+import type { NoteChunk } from "@/lib/notes";
 import type { Quiz as QuizData } from "@/lib/schemas";
 
 export type LessonStatus =
@@ -32,13 +32,21 @@ const statusLabel: Record<LessonStatus, string | null> = {
 type Props = {
   index: number;
   lesson: LessonState;
+  /** The user's note chunks (empty if no notes), for citation chips. */
+  chunks: NoteChunk[];
   /** Shown on failed/stopped lessons when no other generation is running. */
   onRetry?: () => void;
   /** Shown when the quiz failed or was stopped and nothing else is running. */
   onRetryQuiz?: () => void;
 };
 
-export function LessonCard({ index, lesson, onRetry, onRetryQuiz }: Props) {
+export function LessonCard({
+  index,
+  lesson,
+  chunks,
+  onRetry,
+  onRetryQuiz,
+}: Props) {
   const label = statusLabel[lesson.status];
   const canRetry =
     onRetry && (lesson.status === "error" || lesson.status === "stopped");
@@ -71,9 +79,7 @@ export function LessonCard({ index, lesson, onRetry, onRetryQuiz }: Props) {
 
       {lesson.markdown && (
         <div className="prose prose-zinc dark:prose-invert mt-4 max-w-none">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {lesson.markdown}
-          </ReactMarkdown>
+          <LessonMarkdown markdown={lesson.markdown} chunks={chunks} />
         </div>
       )}
 
@@ -109,6 +115,7 @@ export function LessonCard({ index, lesson, onRetry, onRetryQuiz }: Props) {
           key={lesson.quiz.questions[0]?.question}
           quiz={lesson.quiz}
           lessonIndex={index}
+          chunks={chunks}
         />
       )}
       {lesson.status === "done" &&

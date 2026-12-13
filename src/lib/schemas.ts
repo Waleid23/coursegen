@@ -1,15 +1,27 @@
 import { z } from "zod";
+import { NOTES_MAX } from "@/lib/notes";
 
 export const TOPIC_MIN = 2;
 export const TOPIC_MAX = 120;
 
+const Topic = z
+  .string()
+  .trim()
+  .min(TOPIC_MIN, `Topic must be at least ${TOPIC_MIN} characters.`)
+  .max(TOPIC_MAX, `Topic must be ${TOPIC_MAX} characters or fewer.`);
+
+/** The user's own notes (optional). Empty string = no notes. */
+export const Notes = z
+  .string()
+  .max(
+    NOTES_MAX,
+    `Notes must be ${NOTES_MAX.toLocaleString("en-US")} characters or fewer.`,
+  );
+
 /** Request body for POST /api/outline. Shared by client and server. */
 export const OutlineRequest = z.object({
-  topic: z
-    .string()
-    .trim()
-    .min(TOPIC_MIN, `Topic must be at least ${TOPIC_MIN} characters.`)
-    .max(TOPIC_MAX, `Topic must be ${TOPIC_MAX} characters or fewer.`),
+  topic: Topic,
+  notes: Notes.optional(),
 });
 export type OutlineRequest = z.infer<typeof OutlineRequest>;
 
@@ -28,7 +40,8 @@ export type Outline = z.infer<typeof Outline>;
 /** Request body for POST /api/lesson. */
 export const LessonRequest = z
   .object({
-    topic: OutlineRequest.shape.topic,
+    topic: Topic,
+    notes: Notes.optional(),
     outline: Outline,
     lessonIndex: z.number().int().min(0),
     /** Why the client is re-requesting this lesson (for metrics). */
@@ -61,6 +74,14 @@ export const GeneratedQuiz = z.object({
   questions: z.array(GeneratedQuestion).length(3),
 });
 
+/** Same, when notes were provided: each question names its source chunks. */
+export const GeneratedQuestionWithSources = GeneratedQuestion.extend({
+  sourceChunkIds: z.array(z.string()).max(3),
+});
+export const GeneratedQuizWithSources = z.object({
+  questions: z.array(GeneratedQuestionWithSources).length(3),
+});
+
 /** A question as stored and shown in the app. */
 export const QuizQuestion = GeneratedQuestion.extend({
   sourceChunkIds: z.array(z.string()).optional(),
@@ -78,10 +99,17 @@ export const VerifierAnswers = z.object({
 });
 
 /** Request body for POST /api/quiz. */
+export const NoteChunkSchema = z.object({
+  id: z.string().regex(/^N\d+$/),
+  text: z.string().min(1).max(1_200),
+});
+
 export const QuizRequest = z.object({
-  topic: OutlineRequest.shape.topic,
+  topic: Topic,
   lessonTitle: z.string().min(1).max(120),
   lessonMarkdown: z.string().min(1).max(LESSON_MARKDOWN_MAX),
+  /** Only the note chunks the lesson cited (keeps the request small). */
+  noteChunks: z.array(NoteChunkSchema).max(8).optional(),
 });
 export type QuizRequest = z.infer<typeof QuizRequest>;
 

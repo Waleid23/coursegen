@@ -4,6 +4,7 @@ import { outlinePrompt } from "@/lib/ai/prompts";
 import { groq, hasGroqKey } from "@/lib/ai/provider";
 import { withRetry } from "@/lib/ai/withRetry";
 import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
+import { chunkNotes, stripCitations } from "@/lib/notes";
 import { Outline, OutlineRequest } from "@/lib/schemas";
 
 export async function POST(request: Request): Promise<Response> {
@@ -24,6 +25,7 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(message, 400, "invalid_input");
   }
   const { topic } = parsed.data;
+  const notes = chunkNotes(parsed.data.notes ?? "");
 
   try {
     const result = await withRetry(
@@ -32,13 +34,23 @@ export async function POST(request: Request): Promise<Response> {
           model: groq(model),
           output: Output.object({ schema: Outline }),
           instructions: outlinePrompt.instructions,
-          prompt: outlinePrompt.build(topic),
+          prompt: outlinePrompt.build(topic, notes),
           abortSignal: signal,
           maxRetries: 0, // withRetry owns retries
         });
         // The SDK validates against the schema; validate again as a safety
         // net. A failure here throws ZodError, which withRetry retries.
-        return Outline.parse(output);
+        const outline = Outline.parse(output);
+        if (!notes.length) return outline;
+        // Titles shouldn't carry citations even if the model adds them.
+        return Outline.parse({
+          courseTitle: stripCitations(outline.courseTitle),
+          summary: stripCitations(outline.summary),
+          lessons: outline.lessons.map((l) => ({
+            title: stripCitations(l.title),
+            goal: stripCitations(l.goal),
+          })),
+        });
       },
       {
         step: "outline",

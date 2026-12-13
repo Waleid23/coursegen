@@ -1,15 +1,19 @@
 import { generateText, Output } from "ai";
 import { aiConfig, fastGroqOptions } from "@/lib/ai/config";
+import { EmptyOutputError } from "@/lib/ai/errors";
 import { quizPrompt, verifierPrompt } from "@/lib/ai/prompts";
 import { groq, hasGroqKey } from "@/lib/ai/provider";
-import { EmptyOutputError } from "@/lib/ai/errors";
 import { withRetry } from "@/lib/ai/withRetry";
 import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
 import { recordMetric } from "@/lib/metrics";
 import { shuffleOptions, verifyQuiz } from "@/lib/quizVerify";
 import {
-  GeneratedQuestion,
+  type GeneratedQuestion,
+  GeneratedQuestion as GeneratedQuestionSchema,
+  GeneratedQuestionWithSources,
   GeneratedQuiz,
+  GeneratedQuizWithSources,
+  type QuizQuestion,
   QuizRequest,
   type QuizResponse,
   VerifierAnswers,
@@ -33,7 +37,15 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(message, 400, "invalid_input");
   }
   const { topic, lessonTitle, lessonMarkdown } = parsed.data;
+  const notes = parsed.data.noteChunks ?? [];
+  const validIds = new Set(notes.map((c) => c.id));
   const signal = request.signal;
+
+  // With notes, each question also names the chunks that support it.
+  const quizSchema = notes.length ? GeneratedQuizWithSources : GeneratedQuiz;
+  const questionSchema = notes.length
+    ? GeneratedQuestionWithSources
+    : GeneratedQuestionSchema;
 
   const generatorOptions = {
     primaryModel: aiConfig.quizModel,
@@ -50,21 +62,21 @@ export async function POST(request: Request): Promise<Response> {
       async ({ model, signal }) => {
         const { output } = await generateText({
           model: groq(model),
-          output: Output.object({ schema: GeneratedQuiz }),
+          output: Output.object({ schema: quizSchema }),
           instructions: quizPrompt.instructions,
-          prompt: quizPrompt.build(topic, lessonTitle, lessonMarkdown),
+          prompt: quizPrompt.build(topic, lessonTitle, lessonMarkdown, notes),
           providerOptions: fastGroqOptions(model),
           abortSignal: signal,
           maxRetries: 0,
         });
-        return GeneratedQuiz.parse(output);
+        return quizSchema.parse(output).questions as GeneratedQuestion[];
       },
       { step: "quiz", ...generatorOptions },
     );
 
     // 2. Verify each answer key with a second model that can't see it.
     const { questions, stats } = await verifyQuiz(
-      generated.value.questions.map((q) => shuffleOptions(q)),
+      generated.value.map((q) => shuffleOptions(q)),
       {
         async verify(batch) {
           try {
@@ -108,14 +120,19 @@ export async function POST(request: Request): Promise<Response> {
             async ({ model, signal }) => {
               const { output } = await generateText({
                 model: groq(model),
-                output: Output.object({ schema: GeneratedQuestion }),
+                output: Output.object({ schema: questionSchema }),
                 instructions: quizPrompt.instructions,
-                prompt: quizPrompt.rebuildOne(lessonMarkdown, rejected, keep),
+                prompt: quizPrompt.rebuildOne(
+                  lessonMarkdown,
+                  rejected,
+                  keep,
+                  notes,
+                ),
                 providerOptions: fastGroqOptions(model),
                 abortSignal: signal,
                 maxRetries: 0,
               });
-              return GeneratedQuestion.parse(output);
+              return questionSchema.parse(output) as GeneratedQuestion;
             },
             { step: "quiz_regenerate", ...generatorOptions },
           );
@@ -126,8 +143,23 @@ export async function POST(request: Request): Promise<Response> {
 
     recordMetric({ type: "quiz_verification", ...stats });
 
+    // 3. Keep only source ids that really exist.
+    let bad = 0;
+    let valid = 0;
+    const cleaned: QuizQuestion[] = questions.map((q) => {
+      if (!notes.length) return { ...q, sourceChunkIds: undefined };
+      const ids = [...new Set(q.sourceChunkIds ?? [])];
+      const kept = ids.filter((id) => validIds.has(id));
+      valid += kept.length;
+      bad += ids.length - kept.length;
+      return { ...q, sourceChunkIds: kept };
+    });
+    if (notes.length) {
+      recordMetric({ type: "citations", step: "quiz", valid, bad });
+    }
+
     const body: QuizResponse = {
-      quiz: { questions },
+      quiz: { questions: cleaned },
       flagged: stats.flagged > 0,
     };
     return Response.json(body);

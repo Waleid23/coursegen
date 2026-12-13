@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { CitationChip } from "@/components/CitationChip";
+import type { NoteChunk } from "@/lib/notes";
 import type { Quiz as QuizData } from "@/lib/schemas";
 
 const LETTERS = ["A", "B", "C", "D"];
 
-type Props = { quiz: QuizData; lessonIndex: number };
+type Props = { quiz: QuizData; lessonIndex: number; chunks: NoteChunk[] };
 
-export function Quiz({ quiz, lessonIndex }: Props) {
+export function Quiz({ quiz, lessonIndex, chunks }: Props) {
+  const byId = new Map(chunks.map((c) => [c.id, c]));
   // answers[q] = option index the learner picked, or null if unanswered.
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     quiz.questions.map(() => null),
@@ -91,6 +94,17 @@ export function Quiz({ quiz, lessonIndex }: Props) {
                   <span className="text-zinc-700 dark:text-zinc-300">
                     {q.explanation}
                   </span>
+                </p>
+              )}
+              {answered && (q.sourceChunkIds?.length ?? 0) > 0 && (
+                <p className="mt-1 text-xs text-zinc-500">
+                  From your notes:{" "}
+                  {q.sourceChunkIds?.map((id) => {
+                    const chunk = byId.get(id);
+                    return chunk ? (
+                      <CitationChip key={id} chunk={chunk} />
+                    ) : null;
+                  })}
                 </p>
               )}
             </li>
