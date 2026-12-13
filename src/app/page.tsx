@@ -472,6 +472,7 @@ export default function Home() {
           outline={outline}
           lessons={lessons}
           chunks={input.chunks}
+          topic={input.topic}
           onRetryLesson={busy ? undefined : retryLesson}
           onRetryQuiz={busy ? undefined : retryQuiz}
         />

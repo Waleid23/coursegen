@@ -116,6 +116,23 @@ export type QuizRequest = z.infer<typeof QuizRequest>;
 /** Response body from POST /api/quiz. */
 export type QuizResponse = { quiz: Quiz; flagged: boolean };
 
+export const REPORT_REASONS = [
+  "Incorrect information",
+  "Confusing or unclear",
+  "Quiz answer is wrong",
+  "Inappropriate content",
+  "Other",
+] as const;
+
+/** Request body for POST /api/report. */
+export const ReportRequest = z.object({
+  courseTopic: Topic,
+  lessonIndex: z.number().int().min(0).max(4),
+  reason: z.enum(REPORT_REASONS),
+  usedNotes: z.boolean(),
+});
+export type ReportRequest = z.infer<typeof ReportRequest>;
+
 export const Course = z.object({
   id: z.string(),
   topic: z.string(),

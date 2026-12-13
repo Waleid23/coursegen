@@ -33,6 +33,14 @@ export type MetricEvent =
       valid: number;
       bad: number;
     }
+  | { type: "urls_removed"; step: string; count: number }
+  | {
+      type: "report";
+      courseTopic: string;
+      lessonIndex: number;
+      reason: string;
+      usedNotes: boolean;
+    }
   | { type: "lesson_stream_error"; model: string; reason: "stalled" | "error" };
 
 const counters = new Map<string, number>();

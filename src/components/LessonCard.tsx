@@ -1,5 +1,7 @@
+import { CheckLinks } from "@/components/CheckLinks";
 import { LessonMarkdown } from "@/components/LessonMarkdown";
 import { Quiz } from "@/components/Quiz";
+import { ReportProblem } from "@/components/ReportProblem";
 import type { NoteChunk } from "@/lib/notes";
 import type { Quiz as QuizData } from "@/lib/schemas";
 
@@ -34,6 +36,8 @@ type Props = {
   lesson: LessonState;
   /** The user's note chunks (empty if no notes), for citation chips. */
   chunks: NoteChunk[];
+  /** Course topic, for the "Check this topic" links and reports. */
+  topic: string;
   /** Shown on failed/stopped lessons when no other generation is running. */
   onRetry?: () => void;
   /** Shown when the quiz failed or was stopped and nothing else is running. */
@@ -44,6 +48,7 @@ export function LessonCard({
   index,
   lesson,
   chunks,
+  topic,
   onRetry,
   onRetryQuiz,
 }: Props) {
@@ -137,6 +142,16 @@ export function LessonCard({
             )}
           </div>
         )}
+      {lesson.status === "done" && (
+        <footer className="mt-6 flex flex-col items-start gap-3 border-t border-zinc-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
+          <CheckLinks title={lesson.title} topic={topic} />
+          <ReportProblem
+            courseTopic={topic}
+            lessonIndex={index}
+            usedNotes={chunks.length > 0}
+          />
+        </footer>
+      )}
     </article>
   );
 }

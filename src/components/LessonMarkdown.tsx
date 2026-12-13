@@ -2,6 +2,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CitationChip } from "@/components/CitationChip";
 import { type NoteChunk, validateCitations } from "@/lib/notes";
+import { stripUrls } from "@/lib/safety";
 
 const CITE_PREFIX = "#cite-";
 const GENERAL_HREF = "#general-knowledge";
@@ -11,7 +12,8 @@ const GENERAL_HREF = "#general-knowledge";
  * citations to chunks that don't exist. Also highlights "(General knowledge)".
  */
 function prepare(markdown: string, chunks: NoteChunk[]): string {
-  let text = markdown;
+  // Never show URLs the AI wrote (models invent sources).
+  let text = stripUrls(markdown).text;
   if (chunks.length) {
     const ids = new Set(chunks.map((c) => c.id));
     text = validateCitations(text, ids).text.replace(
@@ -50,6 +52,8 @@ export function LessonMarkdown({ markdown, chunks }: Props) {
       // render any that slip through as plain text, never as a clickable link.
       return <span>{children}</span>;
     },
+    // Never load images from AI-written URLs.
+    img: () => null,
   };
 
   return (

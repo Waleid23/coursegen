@@ -4,7 +4,9 @@ import { outlinePrompt } from "@/lib/ai/prompts";
 import { groq, hasGroqKey } from "@/lib/ai/provider";
 import { withRetry } from "@/lib/ai/withRetry";
 import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
+import { recordMetric } from "@/lib/metrics";
 import { chunkNotes, stripCitations } from "@/lib/notes";
+import { stripUrls } from "@/lib/safety";
 import { Outline, OutlineRequest } from "@/lib/schemas";
 
 export async function POST(request: Request): Promise<Response> {
@@ -41,16 +43,24 @@ export async function POST(request: Request): Promise<Response> {
         // The SDK validates against the schema; validate again as a safety
         // net. A failure here throws ZodError, which withRetry retries.
         const outline = Outline.parse(output);
-        if (!notes.length) return outline;
-        // Titles shouldn't carry citations even if the model adds them.
-        return Outline.parse({
-          courseTitle: stripCitations(outline.courseTitle),
-          summary: stripCitations(outline.summary),
+        // No AI-written URLs anywhere; no citations in titles.
+        let urls = 0;
+        const clean = (s: string) => {
+          const r = stripUrls(s);
+          urls += r.removed;
+          return stripCitations(r.text);
+        };
+        const cleaned = Outline.parse({
+          courseTitle: clean(outline.courseTitle),
+          summary: clean(outline.summary),
           lessons: outline.lessons.map((l) => ({
-            title: stripCitations(l.title),
-            goal: stripCitations(l.goal),
+            title: clean(l.title),
+            goal: clean(l.goal),
           })),
         });
+        if (urls)
+          recordMetric({ type: "urls_removed", step: "outline", count: urls });
+        return cleaned;
       },
       {
         step: "outline",

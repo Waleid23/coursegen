@@ -12,6 +12,7 @@ import {
   validateCitations,
 } from "@/lib/notes";
 import { LessonRequest } from "@/lib/schemas";
+import { stripUrls } from "@/lib/safety";
 import { validateLesson } from "@/lib/validate";
 
 export async function POST(request: Request): Promise<Response> {
@@ -50,6 +51,15 @@ export async function POST(request: Request): Promise<Response> {
           instructions: lessonPrompt.instructions,
           prompt: lessonPrompt.build(topic, outline, lessonIndex, lessonChunks),
           onFinish(fullText) {
+            // The client hides URLs when rendering; count them here.
+            const urls = stripUrls(fullText).removed;
+            if (urls) {
+              recordMetric({
+                type: "urls_removed",
+                step: "lesson",
+                count: urls,
+              });
+            }
             if (allChunks.length) {
               // The client strips bad citations when rendering; count them here.
               const cites = validateCitations(fullText, validIds);

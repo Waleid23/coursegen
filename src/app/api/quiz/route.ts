@@ -7,6 +7,7 @@ import { withRetry } from "@/lib/ai/withRetry";
 import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
 import { recordMetric } from "@/lib/metrics";
 import { shuffleOptions, verifyQuiz } from "@/lib/quizVerify";
+import { stripUrls } from "@/lib/safety";
 import {
   type GeneratedQuestion,
   GeneratedQuestion as GeneratedQuestionSchema,
@@ -143,10 +144,22 @@ export async function POST(request: Request): Promise<Response> {
 
     recordMetric({ type: "quiz_verification", ...stats });
 
-    // 3. Keep only source ids that really exist.
+    // 3. No AI-written URLs; keep only source ids that really exist.
+    let urls = 0;
+    const noUrls = (s: string) => {
+      const r = stripUrls(s);
+      urls += r.removed;
+      return r.text;
+    };
     let bad = 0;
     let valid = 0;
-    const cleaned: QuizQuestion[] = questions.map((q) => {
+    const cleaned: QuizQuestion[] = questions.map((raw) => {
+      const q = {
+        ...raw,
+        question: noUrls(raw.question),
+        options: raw.options.map(noUrls),
+        explanation: noUrls(raw.explanation),
+      };
       if (!notes.length) return { ...q, sourceChunkIds: undefined };
       const ids = [...new Set(q.sourceChunkIds ?? [])];
       const kept = ids.filter((id) => validIds.has(id));
@@ -157,6 +170,7 @@ export async function POST(request: Request): Promise<Response> {
     if (notes.length) {
       recordMetric({ type: "citations", step: "quiz", valid, bad });
     }
+    if (urls) recordMetric({ type: "urls_removed", step: "quiz", count: urls });
 
     const body: QuizResponse = {
       quiz: { questions: cleaned },

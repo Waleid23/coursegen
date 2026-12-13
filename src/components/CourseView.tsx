@@ -1,3 +1,4 @@
+import { AccuracyNotice } from "@/components/AccuracyNotice";
 import { LessonCard, type LessonState } from "@/components/LessonCard";
 import type { NoteChunk } from "@/lib/notes";
 import type { Outline } from "@/lib/schemas";
@@ -7,6 +8,7 @@ type Props = {
   lessons: LessonState[];
   /** The user's note chunks; empty when the course wasn't built from notes. */
   chunks: NoteChunk[];
+  topic: string;
   /** Undefined while a generation is running (retry disabled). */
   onRetryLesson?: (index: number) => void;
   onRetryQuiz?: (index: number) => void;
@@ -16,6 +18,7 @@ export function CourseView({
   outline,
   lessons,
   chunks,
+  topic,
   onRetryLesson,
   onRetryQuiz,
 }: Props) {
@@ -38,12 +41,14 @@ export function CourseView({
           {outline.summary}
         </p>
       </header>
+      <AccuracyNotice usedNotes={chunks.length > 0} />
       {lessons.map((lesson, i) => (
         <LessonCard
           key={i}
           index={i}
           lesson={lesson}
           chunks={chunks}
+          topic={topic}
           onRetry={onRetryLesson ? () => onRetryLesson(i) : undefined}
           onRetryQuiz={onRetryQuiz ? () => onRetryQuiz(i) : undefined}
         />
