@@ -2,7 +2,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 export type LessonStatus =
-  "pending" | "streaming" | "done" | "stopped" | "error";
+  "pending" | "streaming" | "improving" | "done" | "stopped" | "error";
 
 export type LessonState = {
   title: string;
@@ -15,19 +15,28 @@ export type LessonState = {
 const statusLabel: Record<LessonStatus, string | null> = {
   pending: "Waiting…",
   streaming: "Writing…",
+  improving: "Improving…",
   done: null,
   stopped: "Stopped",
   error: "Failed",
 };
 
-type Props = { index: number; lesson: LessonState };
+type Props = {
+  index: number;
+  lesson: LessonState;
+  /** Shown on failed/stopped lessons when no other generation is running. */
+  onRetry?: () => void;
+};
 
-export function LessonCard({ index, lesson }: Props) {
+export function LessonCard({ index, lesson, onRetry }: Props) {
   const label = statusLabel[lesson.status];
+  const canRetry =
+    onRetry && (lesson.status === "error" || lesson.status === "stopped");
+
   return (
     <article
       className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"
-      aria-busy={lesson.status === "streaming"}
+      aria-busy={lesson.status === "streaming" || lesson.status === "improving"}
     >
       <header className="flex items-start justify-between gap-4">
         <div>
@@ -46,6 +55,10 @@ export function LessonCard({ index, lesson }: Props) {
         )}
       </header>
 
+      {lesson.status === "improving" && !lesson.markdown && (
+        <p className="mt-4 text-sm text-zinc-500">Improving this lesson…</p>
+      )}
+
       {lesson.markdown && (
         <div className="prose prose-zinc dark:prose-invert mt-4 max-w-none">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -54,10 +67,23 @@ export function LessonCard({ index, lesson }: Props) {
         </div>
       )}
 
-      {lesson.status === "error" && lesson.error && (
-        <p className="mt-3 text-sm text-red-600 dark:text-red-400">
-          {lesson.error}
-        </p>
+      {(lesson.status === "error" || canRetry) && (
+        <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+          <span>
+            {lesson.status === "error"
+              ? (lesson.error ?? "Something went wrong.")
+              : "This lesson was stopped before it finished."}
+          </span>
+          {canRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="shrink-0 rounded-md border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+            >
+              Retry
+            </button>
+          )}
+        </div>
       )}
     </article>
   );

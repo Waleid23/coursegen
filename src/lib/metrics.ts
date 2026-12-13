@@ -1,0 +1,41 @@
+import type { AttemptOutcome } from "@/lib/ai/errors";
+
+/**
+ * Simple metrics. For now: structured console logs + in-memory counters.
+ * (Upstash-backed counters for the /stats page come in a later phase.)
+ */
+export type MetricEvent =
+  | {
+      type: "ai_attempt";
+      step: string;
+      model: string;
+      attempt: number;
+      outcome: AttemptOutcome;
+      latencyMs: number;
+    }
+  | {
+      type: "lesson_validation";
+      ok: boolean;
+      problems: string[];
+      wordCount: number;
+      regeneration: "validation" | "cut_off" | "user" | null;
+    }
+  | { type: "lesson_stream_error"; model: string; reason: "stalled" | "error" };
+
+const counters = new Map<string, number>();
+
+function bump(key: string): void {
+  counters.set(key, (counters.get(key) ?? 0) + 1);
+}
+
+export function recordMetric(event: MetricEvent): void {
+  bump(event.type);
+  if (event.type === "ai_attempt") bump(`ai_attempt:${event.outcome}`);
+  if (process.env.NODE_ENV !== "test") {
+    console.info("[metric]", JSON.stringify(event));
+  }
+}
+
+export function getCounters(): Record<string, number> {
+  return Object.fromEntries(counters);
+}

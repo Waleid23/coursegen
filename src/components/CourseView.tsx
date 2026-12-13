@@ -1,9 +1,14 @@
 import { LessonCard, type LessonState } from "@/components/LessonCard";
 import type { Outline } from "@/lib/schemas";
 
-type Props = { outline: Outline; lessons: LessonState[] };
+type Props = {
+  outline: Outline;
+  lessons: LessonState[];
+  /** Undefined while a generation is running (retry disabled). */
+  onRetryLesson?: (index: number) => void;
+};
 
-export function CourseView({ outline, lessons }: Props) {
+export function CourseView({ outline, lessons, onRetryLesson }: Props) {
   return (
     <section className="flex flex-col gap-6">
       <header>
@@ -13,7 +18,12 @@ export function CourseView({ outline, lessons }: Props) {
         </p>
       </header>
       {lessons.map((lesson, i) => (
-        <LessonCard key={i} index={i} lesson={lesson} />
+        <LessonCard
+          key={i}
+          index={i}
+          lesson={lesson}
+          onRetry={onRetryLesson ? () => onRetryLesson(i) : undefined}
+        />
       ))}
     </section>
   );

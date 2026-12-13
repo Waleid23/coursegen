@@ -1,48 +1,81 @@
-import { createTextStreamResponse, streamText, toTextStream } from "ai";
-import { aiConfig, fastGroqOptions } from "@/lib/ai/config";
+import { aiConfig } from "@/lib/ai/config";
+import { AttemptTimeoutError } from "@/lib/ai/errors";
+import { startLessonStream } from "@/lib/ai/lessonStream";
 import { lessonPrompt } from "@/lib/ai/prompts";
-import { groq, hasGroqKey } from "@/lib/ai/provider";
-import { type ApiError, LessonRequest } from "@/lib/schemas";
-
-function errorResponse(message: string, status: number): Response {
-  return Response.json({ error: message } satisfies ApiError, { status });
-}
+import { hasGroqKey } from "@/lib/ai/provider";
+import { withRetry } from "@/lib/ai/withRetry";
+import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
+import { recordMetric } from "@/lib/metrics";
+import { LessonRequest } from "@/lib/schemas";
+import { validateLesson } from "@/lib/validate";
 
 export async function POST(request: Request): Promise<Response> {
   if (!hasGroqKey()) {
-    return errorResponse("The server is missing its AI key.", 500);
+    return errorResponse(
+      "The server is missing its AI key.",
+      500,
+      "server_config",
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse("Request body must be JSON.", 400);
-  }
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
 
-  const parsed = LessonRequest.safeParse(body);
+  const parsed = LessonRequest.safeParse(json.body);
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? "Invalid request.";
-    return errorResponse(message, 400);
+    return errorResponse(message, 400, "invalid_input");
   }
-  const { topic, outline, lessonIndex } = parsed.data;
-  const model = aiConfig.primaryModel;
+  const { topic, outline, lessonIndex, regenerate } = parsed.data;
 
-  const result = streamText({
-    model: groq(model),
-    instructions: lessonPrompt.instructions,
-    prompt: lessonPrompt.build(topic, outline, lessonIndex),
-    providerOptions: fastGroqOptions(model),
-    // If the user presses Stop, the browser cancels the request and this
-    // signal stops the Groq call too (saves free-tier quota).
-    abortSignal: request.signal,
-    onError({ error }) {
-      // Timeouts, retries and fallback are added in Phase 3.
-      console.error("[lesson] stream error:", error);
-    },
-  });
+  try {
+    const result = await withRetry(
+      ({ model, signal }) =>
+        startLessonStream({
+          model,
+          signal,
+          instructions: lessonPrompt.instructions,
+          prompt: lessonPrompt.build(topic, outline, lessonIndex),
+          onFinish(fullText) {
+            const check = validateLesson(fullText);
+            recordMetric({
+              type: "lesson_validation",
+              ok: check.ok,
+              problems: check.problems,
+              wordCount: check.wordCount,
+              regeneration: regenerate ?? null,
+            });
+          },
+          onStreamError(error) {
+            if (signal.aborted) return; // user pressed Stop
+            console.error("[lesson] stream broke mid-way:", error);
+            recordMetric({
+              type: "lesson_stream_error",
+              model,
+              reason:
+                error instanceof AttemptTimeoutError ? "stalled" : "error",
+            });
+          },
+        }),
+      {
+        step: "lesson",
+        primaryModel: aiConfig.primaryModel,
+        fallbackModel: aiConfig.fallbackModel,
+        timeoutMs: aiConfig.firstTokenTimeoutMs,
+        maxRetries: aiConfig.maxRetries,
+        signal: request.signal,
+      },
+    );
 
-  return createTextStreamResponse({
-    stream: toTextStream({ stream: result.stream }),
-  });
+    return new Response(result.value.pipeThrough(new TextEncoderStream()), {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Model": result.model,
+        "X-Attempts": `${result.attempts}`,
+      },
+    });
+  } catch (error) {
+    if (request.signal.aborted) return new Response(null, { status: 499 });
+    return aiErrorResponse("lesson", error);
+  }
 }

@@ -1,10 +1,15 @@
-import { type ApiError, type LessonRequest, Outline } from "@/lib/schemas";
+import {
+  type ApiError,
+  type ApiErrorCode,
+  type LessonRequest,
+  Outline,
+} from "@/lib/schemas";
 
 /** Thrown for any failed API call; `message` is safe to show to users. */
 export class ApiCallError extends Error {
   constructor(
     message: string,
-    readonly status: number,
+    readonly code: ApiErrorCode | "network" | "cut_off",
   ) {
     super(message);
     this.name = "ApiCallError";
@@ -12,23 +17,37 @@ export class ApiCallError extends Error {
 }
 
 async function readError(res: Response): Promise<ApiCallError> {
-  let message = "Something went wrong. Please try again.";
   try {
     const data = (await res.json()) as Partial<ApiError>;
-    if (data.error) message = data.error;
+    if (data.error && data.code) return new ApiCallError(data.error, data.code);
   } catch {
-    // Non-JSON error body: keep the generic message.
+    // Non-JSON error body: fall through to the generic message.
   }
-  return new ApiCallError(message, res.status);
+  return new ApiCallError(
+    "Something went wrong. Please try again.",
+    "ai_failed",
+  );
 }
 
-function postJson(url: string, body: unknown, signal: AbortSignal) {
-  return fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
+async function postJson(
+  url: string,
+  body: unknown,
+  signal: AbortSignal,
+): Promise<Response> {
+  try {
+    return await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw new ApiCallError(
+      "Couldn't reach the server. Check your connection.",
+      "network",
+    );
+  }
 }
 
 export async function fetchOutline(
@@ -51,18 +70,28 @@ export async function streamLesson(
 ): Promise<string> {
   const res = await postJson("/api/lesson", request, signal);
   if (!res.ok) throw await readError(res);
-  if (!res.body) throw new ApiCallError("No response from the server.", 502);
+  if (!res.body) {
+    throw new ApiCallError("No response from the server.", "ai_failed");
+  }
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let full = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    full += value;
-    onText(value);
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      full += value;
+      onText(value);
+    }
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw new ApiCallError(
+      "The lesson was cut off partway through.",
+      "cut_off",
+    );
   }
   if (full.trim().length === 0) {
-    throw new ApiCallError("The AI returned an empty lesson.", 502);
+    throw new ApiCallError("The AI returned an empty lesson.", "ai_failed");
   }
   return full;
 }

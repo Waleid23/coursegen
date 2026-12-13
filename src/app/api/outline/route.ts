@@ -1,50 +1,59 @@
-import { APICallError, generateText, Output } from "ai";
+import { generateText, Output } from "ai";
 import { aiConfig } from "@/lib/ai/config";
 import { outlinePrompt } from "@/lib/ai/prompts";
 import { groq, hasGroqKey } from "@/lib/ai/provider";
-import { type ApiError, Outline, OutlineRequest } from "@/lib/schemas";
-
-function errorResponse(message: string, status: number): Response {
-  return Response.json({ error: message } satisfies ApiError, { status });
-}
+import { withRetry } from "@/lib/ai/withRetry";
+import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
+import { Outline, OutlineRequest } from "@/lib/schemas";
 
 export async function POST(request: Request): Promise<Response> {
   if (!hasGroqKey()) {
-    return errorResponse("The server is missing its AI key.", 500);
+    return errorResponse(
+      "The server is missing its AI key.",
+      500,
+      "server_config",
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse("Request body must be JSON.", 400);
-  }
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
 
-  const parsed = OutlineRequest.safeParse(body);
+  const parsed = OutlineRequest.safeParse(json.body);
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? "Invalid request.";
-    return errorResponse(message, 400);
+    return errorResponse(message, 400, "invalid_input");
   }
+  const { topic } = parsed.data;
 
   try {
-    const { output } = await generateText({
-      model: groq(aiConfig.primaryModel),
-      output: Output.object({ schema: Outline }),
-      instructions: outlinePrompt.instructions,
-      prompt: outlinePrompt.build(parsed.data.topic),
-      abortSignal: AbortSignal.timeout(aiConfig.structuredTimeoutMs),
+    const result = await withRetry(
+      async ({ model, signal }) => {
+        const { output } = await generateText({
+          model: groq(model),
+          output: Output.object({ schema: Outline }),
+          instructions: outlinePrompt.instructions,
+          prompt: outlinePrompt.build(topic),
+          abortSignal: signal,
+          maxRetries: 0, // withRetry owns retries
+        });
+        // The SDK validates against the schema; validate again as a safety
+        // net. A failure here throws ZodError, which withRetry retries.
+        return Outline.parse(output);
+      },
+      {
+        step: "outline",
+        primaryModel: aiConfig.primaryModel,
+        fallbackModel: aiConfig.fallbackModel,
+        timeoutMs: aiConfig.structuredTimeoutMs,
+        maxRetries: aiConfig.maxRetries,
+        signal: request.signal,
+      },
+    );
+    return Response.json(result.value, {
+      headers: { "X-Model": result.model, "X-Attempts": `${result.attempts}` },
     });
-    // The SDK validates against the schema; validate again as a safety net.
-    return Response.json(Outline.parse(output));
   } catch (error) {
-    // Retries and model fallback arrive in Phase 3.
-    if (APICallError.isInstance(error) && error.statusCode === 429) {
-      return errorResponse(
-        "Our free AI quota is busy — try again in a minute.",
-        429,
-      );
-    }
-    console.error("[outline] generation failed:", error);
-    return errorResponse("Couldn't build the outline. Please try again.", 502);
+    if (request.signal.aborted) return new Response(null, { status: 499 });
+    return aiErrorResponse("outline", error);
   }
 }

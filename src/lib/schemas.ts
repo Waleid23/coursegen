@@ -31,6 +31,8 @@ export const LessonRequest = z
     topic: OutlineRequest.shape.topic,
     outline: Outline,
     lessonIndex: z.number().int().min(0),
+    /** Why the client is re-requesting this lesson (for metrics). */
+    regenerate: z.enum(["validation", "cut_off", "user"]).optional(),
   })
   .refine((r) => r.lessonIndex < r.outline.lessons.length, {
     message: "lessonIndex is out of range.",
@@ -72,5 +74,12 @@ export const Course = z.object({
 });
 export type Course = z.infer<typeof Course>;
 
+export type ApiErrorCode =
+  "invalid_input" | "rate_limited" | "ai_failed" | "server_config";
+
 /** Shape of every error response from our API routes. */
-export type ApiError = { error: string };
+export type ApiError = {
+  error: string;
+  code: ApiErrorCode;
+  retryAfterSeconds?: number;
+};

@@ -18,6 +18,8 @@ export const aiConfig = {
   structuredTimeoutMs: 20_000,
   /** For streamed lessons: max wait for the first token. */
   firstTokenTimeoutMs: 8_000,
+  /** For streamed lessons: max silence between chunks before we give up. */
+  streamIdleTimeoutMs: 15_000,
   maxRetries: 2,
 } as const;
 
