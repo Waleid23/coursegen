@@ -6,6 +6,8 @@ import type { LessonState } from "@/components/LessonCard";
 import { MyCourses } from "@/components/MyCourses";
 import { ShareButton } from "@/components/ShareButton";
 import { StatusBanner } from "@/components/StatusBanner";
+import { HeroDecor } from "@/components/Decor";
+import { SiteBar } from "@/components/SiteBar";
 import { TopicForm } from "@/components/TopicForm";
 import {
   ApiCallError,
@@ -557,43 +559,43 @@ export function HomeClient({ shareEnabled }: { shareEnabled: boolean }) {
               : `Writing lesson ${current + 1} of ${lessons.length}…`;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:py-14">
-      <header className="flex flex-col gap-3">
-        <p className="w-fit rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-muted">
-          <span aria-hidden="true">✦ </span>Free · no sign-up
-        </p>
-        <h1 className="font-display text-5xl font-extrabold tracking-tight sm:text-6xl">
-          <span className="text-brand">CourseCraft</span>
-        </h1>
-        <p className="max-w-xl text-lg text-muted">
-          Name anything you&apos;re curious about. Get a bite-sized course with
-          lessons and quizzes in seconds.
-        </p>
-      </header>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-5 pb-16">
+      <SiteBar />
 
-      <TopicForm disabled={busy} onSubmit={buildCourse} />
+      <div className="relative mx-auto flex w-full max-w-3xl flex-col gap-8">
+        <HeroDecor />
+        <header className="flex flex-col gap-4 pt-6 sm:pt-10">
+          <h1 className="font-display text-3xl font-medium tracking-tight sm:text-5xl">
+            Ask about anything.
+            <br />
+            <span className="text-gold">Leave knowing something.</span>
+          </h1>
+        </header>
 
-      {!busy && (
-        <MyCourses
-          currentId={outline ? (meta?.id ?? null) : null}
-          disabled={busy}
-          onOpen={openCourse}
-        />
-      )}
+        <TopicForm disabled={busy} onSubmit={buildCourse} />
+
+        {!busy && (
+          <MyCourses
+            currentId={outline ? (meta?.id ?? null) : null}
+            disabled={busy}
+            onOpen={openCourse}
+          />
+        )}
+      </div>
 
       {busy && (
-        <div className="sticky top-3 z-10 flex items-center justify-between gap-4 rounded-full border border-line bg-card/90 py-2 pr-2 pl-4 text-sm font-medium shadow-lg shadow-violet-500/10 backdrop-blur">
+        <div className="sticky top-3 z-10 mx-auto flex w-full max-w-3xl items-center justify-between gap-4 rounded-xl border border-line bg-card/90 py-2 pr-2 pl-4 text-sm font-medium shadow-lg shadow-black/5 backdrop-blur">
           <span role="status" className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="bg-brand inline-block size-2.5 animate-ping rounded-full"
+              className="inline-block size-2.5 bg-gold animate-ping rounded-full"
             />
             {statusText}
           </span>
           <button
             type="button"
             onClick={stop}
-            className="rounded-full border border-line px-3 py-1 hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+            className="rounded-lg border border-line shadow-sm px-3 py-1 hover:bg-paper focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
           >
             Stop
           </button>
@@ -601,28 +603,32 @@ export function HomeClient({ shareEnabled }: { shareEnabled: boolean }) {
       )}
 
       {notice && (
-        <StatusBanner
-          kind={notice.kind}
-          message={notice.message}
-          action={
-            notice.action === "retry_outline"
-              ? {
-                  label: "Retry",
-                  onClick: () => void buildCourse(input.topic, input.notes),
-                }
-              : notice.action === "resume"
-                ? { label: "Try again", onClick: resume }
-                : undefined
-          }
-        />
+        <div className="mx-auto w-full max-w-3xl">
+          <StatusBanner
+            kind={notice.kind}
+            message={notice.message}
+            action={
+              notice.action === "retry_outline"
+                ? {
+                    label: "Retry",
+                    onClick: () => void buildCourse(input.topic, input.notes),
+                  }
+                : notice.action === "resume"
+                  ? { label: "Try again", onClick: resume }
+                  : undefined
+            }
+          />
+        </div>
       )}
 
       {phase === "stopped" && !notice && unfinishedCount > 0 && (
-        <StatusBanner
-          kind="info"
-          message={`Generation stopped. ${unfinishedCount} step${unfinishedCount === 1 ? "" : "s"} unfinished.`}
-          action={{ label: "Resume", onClick: resume }}
-        />
+        <div className="mx-auto w-full max-w-3xl">
+          <StatusBanner
+            kind="info"
+            message={`Generation stopped. ${unfinishedCount} step${unfinishedCount === 1 ? "" : "s"} unfinished.`}
+            action={{ label: "Resume", onClick: resume }}
+          />
+        </div>
       )}
 
       {outline && (

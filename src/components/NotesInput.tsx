@@ -43,7 +43,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
         type="button"
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className="self-start text-sm font-medium text-violet-700 hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60 dark:text-violet-300"
+        className="self-start text-sm font-medium text-gold-ink hover:underline focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none disabled:opacity-60"
       >
         + Learn from my notes (optional)
       </button>
@@ -56,7 +56,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
         <label htmlFor={id} className="text-sm font-medium">
           Your notes or syllabus (optional)
         </label>
-        <label className="cursor-pointer text-sm font-medium text-violet-700 hover:underline focus-within:ring-2 focus-within:ring-violet-500 dark:text-violet-300">
+        <label className="cursor-pointer text-sm font-medium text-gold-ink hover:underline focus-within:ring-2 focus-within:ring-gold">
           Upload .txt / .md
           <input
             type="file"
@@ -76,7 +76,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
         placeholder="Paste class notes, a syllabus or an article. Lessons will be based on them, with citations like [N1]."
         aria-invalid={over || undefined}
         aria-describedby={`${id}-count`}
-        className="rounded-2xl border border-line bg-card px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60"
+        className="rounded-2xl border border-line bg-card px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
       />
       <div
         id={`${id}-count`}
@@ -102,7 +102,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
           type="button"
           onClick={() => onChange("")}
           disabled={disabled}
-          className="self-start text-sm text-muted hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+          className="self-start text-sm text-muted hover:underline focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
         >
           Clear notes
         </button>

@@ -43,7 +43,7 @@ export function ReportProblem(props: Props) {
       <button
         type="button"
         onClick={() => setState("open")}
-        className="text-sm text-muted underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+        className="text-sm text-muted underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
       >
         Report a problem
       </button>
@@ -67,7 +67,7 @@ export function ReportProblem(props: Props) {
               value={r}
               checked={reason === r}
               onChange={() => setReason(r)}
-              className="focus-visible:ring-2 focus-visible:ring-violet-500"
+              className="focus-visible:ring-2 focus-visible:ring-gold"
             />
             {r}
           </label>
@@ -82,14 +82,14 @@ export function ReportProblem(props: Props) {
         <button
           type="submit"
           disabled={state === "sending"}
-          className="bg-brand rounded-full px-3 py-1 font-semibold text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none disabled:opacity-60"
+          className="bg-gold text-on-gold rounded-lg px-3 py-1 font-semibold hover:opacity-90 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none disabled:opacity-60"
         >
           {state === "sending" ? "Sending…" : "Send report"}
         </button>
         <button
           type="button"
           onClick={() => setState("closed")}
-          className="rounded-full px-3 py-1 text-muted hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+          className="rounded-lg px-3 py-1 text-muted hover:bg-paper focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
         >
           Cancel
         </button>

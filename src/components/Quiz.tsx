@@ -1,12 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { CitationChip } from "@/components/CitationChip";
 import type { NoteChunk } from "@/lib/notes";
 import type { Quiz as QuizData } from "@/lib/schemas";
 
 const LETTERS = ["A", "B", "C", "D"];
-const SCORE_EMOJI = ["💪", "🙂", "😄", "🏆"];
 const SCORE_MESSAGE = [
   "Every expert started here. Give it another go!",
   "Good start! Reread the lesson and try again.",
@@ -14,24 +12,44 @@ const SCORE_MESSAGE = [
   "Perfect score! You nailed it.",
 ];
 
-type Props = { quiz: QuizData; lessonIndex: number; chunks: NoteChunk[] };
+/** The learner's picks: answers[q] = option index, or null if unanswered. */
+export type QuizAnswers = (number | null)[];
 
-export function Quiz({ quiz, lessonIndex, chunks }: Props) {
+type Props = {
+  quiz: QuizData;
+  lessonIndex: number;
+  chunks: NoteChunk[];
+  /** Kept by the parent so answers survive switching lessons. */
+  answers: QuizAnswers;
+  onAnswersChange: (answers: QuizAnswers) => void;
+};
+
+export function emptyAnswers(quiz: QuizData): QuizAnswers {
+  return quiz.questions.map(() => null);
+}
+
+export function quizScore(quiz: QuizData, answers: QuizAnswers): number {
+  return answers.filter(
+    (a, i) => a !== null && a === quiz.questions[i]?.correctIndex,
+  ).length;
+}
+
+export function Quiz({
+  quiz,
+  lessonIndex,
+  chunks,
+  answers,
+  onAnswersChange,
+}: Props) {
   const byId = new Map(chunks.map((c) => [c.id, c]));
-  // answers[q] = option index the learner picked, or null if unanswered.
-  const [answers, setAnswers] = useState<(number | null)[]>(() =>
-    quiz.questions.map(() => null),
-  );
 
   const answeredCount = answers.filter((a) => a !== null).length;
-  const score = answers.filter(
-    (a, i) => a !== null && a === quiz.questions[i].correctIndex,
-  ).length;
+  const score = quizScore(quiz, answers);
   const finished = answeredCount === quiz.questions.length;
 
   function choose(qIndex: number, option: number) {
-    setAnswers((prev) =>
-      prev.map((a, i) => (i === qIndex && a === null ? option : a)),
+    onAnswersChange(
+      answers.map((a, i) => (i === qIndex && a === null ? option : a)),
     );
   }
 
@@ -41,9 +59,7 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
       className="mt-8 rounded-3xl border border-line bg-paper p-4 sm:p-6"
     >
       <div className="flex items-center justify-between gap-3">
-        <h4 className="font-display text-xl font-extrabold">
-          <span aria-hidden="true">🎯 </span>Quick check
-        </h4>
+        <h4 className="font-display text-xl font-semibold">Quick check</h4>
         <p className="text-sm font-medium text-muted">
           {answeredCount}/{quiz.questions.length} answered
         </p>
@@ -73,7 +89,7 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
                   const isPicked = picked === oi;
                   const isAnswer = oi === q.correctIndex;
                   let tone =
-                    "border-line bg-card hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md";
+                    "border-line bg-card hover:-translate-y-0.5 hover:border-gold-line hover:shadow-md";
                   if (answered && isAnswer) {
                     tone = `border-green-500 bg-green-50 dark:border-green-500/70 dark:bg-green-500/10 ${isPicked ? "animate-pop" : ""}`;
                   } else if (answered && isPicked) {
@@ -89,11 +105,11 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
                       onClick={() => choose(qi, oi)}
                       disabled={answered}
                       aria-pressed={isPicked}
-                      className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-sm transition focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none ${tone}`}
+                      className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-sm transition focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none ${tone}`}
                     >
                       <span
                         aria-hidden="true"
-                        className={`flex size-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold ${
+                        className={`flex size-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-semibold ${
                           answered && isAnswer
                             ? "bg-green-500 text-white"
                             : answered && isPicked
@@ -118,7 +134,7 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
                   role="status"
                   className={`mt-2 text-sm ${correct ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
                 >
-                  <strong>{correct ? "Correct! 🎉" : "Not quite."}</strong>{" "}
+                  <strong>{correct ? "Correct!" : "Not quite."}</strong>{" "}
                   <span className="text-muted">{q.explanation}</span>
                 </p>
               )}
@@ -140,11 +156,8 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
       {finished && (
         <div className="animate-rise mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-4 shadow-md">
           <div className="flex items-center gap-3" role="status">
-            <span aria-hidden="true" className="animate-pop text-4xl">
-              {SCORE_EMOJI[score] ?? "🌟"}
-            </span>
             <div>
-              <p className="font-display text-2xl font-extrabold">
+              <p className="font-display text-2xl font-semibold">
                 {score} / {quiz.questions.length}
               </p>
               <p className="text-sm text-muted">
@@ -154,8 +167,8 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
           </div>
           <button
             type="button"
-            onClick={() => setAnswers(quiz.questions.map(() => null))}
-            className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+            onClick={() => onAnswersChange(emptyAnswers(quiz))}
+            className="rounded-lg border border-line shadow-sm px-4 py-1.5 text-sm font-semibold hover:bg-paper focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
           >
             Try again
           </button>

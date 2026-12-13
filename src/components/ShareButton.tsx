@@ -82,7 +82,7 @@ export function ShareButton({ course, onShared }: Props) {
         <button
           type="button"
           onClick={copy}
-          className="rounded-full border border-line px-3 py-1 font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+          className="rounded-lg border border-line shadow-sm px-3 py-1 font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
         >
           {copied ? "Copied!" : "Copy"}
         </button>
@@ -99,7 +99,7 @@ export function ShareButton({ course, onShared }: Props) {
         type="button"
         onClick={share}
         disabled={state.kind === "sharing"}
-        className="rounded-full border border-line px-3 py-1.5 font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60"
+        className="rounded-lg border border-line shadow-sm px-3 py-1.5 font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none disabled:opacity-60"
       >
         {state.kind === "sharing" ? "Creating link…" : "Share"}
       </button>

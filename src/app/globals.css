@@ -1,23 +1,40 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-/* Bold & playful theme. Colors are tokens so light/dark stay in one place. */
+/*
+ * Always the white theme, even when the device is in dark mode. The dark
+ * colors below only apply if a "dark" class is added to <html> (unused for
+ * now; kept so a light/dark toggle could be added later).
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Calm white & gold theme. Colors are tokens so light/dark stay in one place. */
 :root {
-  --paper: #fdf8f1;
-  --card: #ffffff;
-  --ink: #1d1530;
-  --muted: #6b6280;
-  --line: #ece2d3;
+  color-scheme: light;
+  --paper: #ffffff;
+  --card: #fdfbf7;
+  --ink: #1f1d1a;
+  --muted: #6f6a60;
+  --line: #e9e3d6;
+  --gold: #8a6a1f;
+  --gold-soft: #f5eedc;
+  --gold-ink: #7a5c18;
+  --gold-line: #dcc795;
+  --on-gold: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #110d1f;
-    --card: #1b1630;
-    --ink: #f4f0ff;
-    --muted: #a99fc2;
-    --line: #2f2849;
-  }
+.dark {
+  color-scheme: dark;
+  --paper: #14120f;
+  --card: #1d1a16;
+  --ink: #f3eee4;
+  --muted: #a8a194;
+  --line: #2f2a22;
+  --gold: #d6b46c;
+  --gold-soft: #2a2418;
+  --gold-ink: #e3c98f;
+  --gold-line: #5a4a2a;
+  --on-gold: #1a160e;
 }
 
 @theme inline {
@@ -26,29 +43,20 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --font-sans: var(--font-geist-sans);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-line: var(--gold-line);
+  --color-on-gold: var(--on-gold);
+  --font-sans: var(--font-fraunces);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-bricolage);
-}
-
-/* The signature violet → pink → orange gradient. */
-@utility bg-brand {
-  background-image: linear-gradient(120deg, #7c3aed, #db2777 55%, #f97316);
-}
-@utility text-brand {
-  background-image: linear-gradient(120deg, #7c3aed, #db2777 55%, #f97316);
-  background-clip: text;
-  color: transparent;
+  --font-display: var(--font-fraunces);
 }
 
 body {
   background-color: var(--paper);
-  background-image:
-    radial-gradient(circle at 8% -5%, rgb(168 85 247 / 0.16), transparent 38%),
-    radial-gradient(circle at 95% 5%, rgb(249 115 22 / 0.13), transparent 32%);
-  background-attachment: fixed;
   color: var(--ink);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
 }
 
 @keyframes pop {

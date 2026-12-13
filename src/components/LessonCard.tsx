@@ -1,7 +1,7 @@
 import { CheckLinks } from "@/components/CheckLinks";
 import { lessonColor } from "@/components/lessonColors";
 import { LessonMarkdown } from "@/components/LessonMarkdown";
-import { Quiz } from "@/components/Quiz";
+import { Quiz, type QuizAnswers, emptyAnswers } from "@/components/Quiz";
 import { ReportProblem } from "@/components/ReportProblem";
 import type { NoteChunk } from "@/lib/notes";
 import type { Quiz as QuizData } from "@/lib/schemas";
@@ -45,6 +45,9 @@ type Props = {
   onRetry?: () => void;
   /** Shown when the quiz failed or was stopped and nothing else is running. */
   onRetryQuiz?: () => void;
+  /** Quiz answers, kept by the course so they survive switching lessons. */
+  quizAnswers?: QuizAnswers;
+  onQuizAnswersChange: (answers: QuizAnswers) => void;
 };
 
 export function LessonCard({
@@ -55,6 +58,8 @@ export function LessonCard({
   topic,
   onRetry,
   onRetryQuiz,
+  quizAnswers,
+  onQuizAnswersChange,
 }: Props) {
   const label = statusLabel[lesson.status];
   const color = lessonColor(index);
@@ -63,23 +68,23 @@ export function LessonCard({
 
   return (
     <article
-      className="animate-rise rounded-[1.75rem] border border-line bg-card p-5 shadow-xl shadow-violet-500/5 sm:p-8"
+      className="animate-rise rounded-[1.75rem] border border-line bg-card p-5 shadow-xl shadow-black/5 sm:p-8"
       aria-busy={lesson.status === "streaming" || lesson.status === "improving"}
     >
       <header className="flex items-start justify-between gap-4">
         <div>
           <p
-            className={`font-display text-sm font-bold tracking-wide uppercase ${color.text}`}
+            className={`font-display text-sm font-semibold tracking-wide uppercase ${color.text}`}
           >
             Lesson {index + 1} of {total}
           </p>
-          <h3 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+          <h3 className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             {lesson.title}
           </h3>
           <p className="mt-2 text-muted">{lesson.goal}</p>
         </div>
         {label && (
-          <span className="shrink-0 rounded-full bg-paper px-3 py-1 text-xs font-medium text-muted">
+          <span className="shrink-0 rounded-lg bg-paper px-3 py-1 text-xs font-medium text-muted">
             {label}
           </span>
         )}
@@ -90,7 +95,7 @@ export function LessonCard({
       )}
 
       {lesson.markdown && (
-        <div className="prose prose-zinc dark:prose-invert prose-headings:font-display prose-headings:tracking-tight prose-strong:text-ink prose-a:text-violet-700 mt-6 max-w-none">
+        <div className="prose prose-zinc dark:prose-invert prose-headings:font-display prose-headings:tracking-tight prose-strong:text-ink prose-a:text-gold-ink mt-6 max-w-none">
           <LessonMarkdown markdown={lesson.markdown} chunks={chunks} />
         </div>
       )}
@@ -106,7 +111,7 @@ export function LessonCard({
             <button
               type="button"
               onClick={onRetry}
-              className="shrink-0 rounded-full border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+              className="shrink-0 rounded-lg border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
             >
               Retry
             </button>
@@ -119,9 +124,10 @@ export function LessonCard({
           role="status"
           className="mt-8 flex items-center gap-2.5 rounded-2xl bg-paper px-4 py-3 text-sm text-muted"
         >
-          <span aria-hidden="true" className="animate-bounce">
-            🧠
-          </span>
+          <span
+            aria-hidden="true"
+            className="size-2 shrink-0 animate-ping rounded-full bg-gold"
+          />
           Creating practice quiz and double-checking the answers…
         </p>
       )}
@@ -131,6 +137,8 @@ export function LessonCard({
           quiz={lesson.quiz}
           lessonIndex={index}
           chunks={chunks}
+          answers={quizAnswers ?? emptyAnswers(lesson.quiz)}
+          onAnswersChange={onQuizAnswersChange}
         />
       )}
       {lesson.status === "done" &&
@@ -145,7 +153,7 @@ export function LessonCard({
               <button
                 type="button"
                 onClick={onRetryQuiz}
-                className="shrink-0 rounded-full border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+                className="shrink-0 rounded-lg border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
               >
                 {lesson.quizStatus === "error" ? "Retry quiz" : "Create quiz"}
               </button>

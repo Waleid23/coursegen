@@ -3,12 +3,13 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SiteBar } from "@/components/SiteBar";
 import { CourseView } from "@/components/CourseView";
 import type { LessonState } from "@/components/LessonCard";
 import { loadSharedCourse } from "@/lib/share";
 
 export const metadata: Metadata = {
-  title: "Shared course · CourseCraft",
+  title: "Shared course · Baam",
   robots: { index: false }, // shared links are unlisted
 };
 
@@ -16,21 +17,15 @@ export default function SharedCoursePage({
   params,
 }: PageProps<"/course/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
-      <header className="flex items-center justify-between gap-4">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-5 pb-16">
+      <SiteBar>
         <Link
           href="/"
-          className="font-display text-brand text-2xl font-extrabold focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+          className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-on-gold shadow-md shadow-black/5 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
         >
-          CourseCraft
+          Ask your own question
         </Link>
-        <Link
-          href="/"
-          className="bg-brand rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md shadow-pink-500/20 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
-        >
-          Build your own course
-        </Link>
-      </header>
+      </SiteBar>
       <Suspense
         fallback={
           <p role="status" className="text-muted">
@@ -63,7 +58,7 @@ async function SharedCourse({ id }: { id: string }) {
 
   return (
     <>
-      <p className="text-sm text-muted">
+      <p className="mx-auto w-full max-w-3xl text-sm text-muted">
         Someone shared this course with you. Shared links expire after 30 days.
       </p>
       <CourseView

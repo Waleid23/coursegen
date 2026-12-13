@@ -17,7 +17,7 @@ export function MyCourses({ currentId, disabled, onOpen }: Props) {
 
   return (
     <section aria-labelledby="my-courses" className="flex flex-col gap-3">
-      <h2 id="my-courses" className="font-display text-xl font-bold">
+      <h2 id="my-courses" className="font-display text-xl font-semibold">
         My courses
       </h2>
       <ul className="flex flex-col gap-2">
@@ -26,7 +26,7 @@ export function MyCourses({ currentId, disabled, onOpen }: Props) {
             key={c.id}
             className={`flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 transition ${
               c.id === currentId
-                ? "border-violet-400 shadow-md shadow-violet-500/10 dark:border-violet-500/60"
+                ? "border-gold-line shadow-md shadow-black/5"
                 : "border-line"
             }`}
           >
@@ -52,7 +52,7 @@ export function MyCourses({ currentId, disabled, onOpen }: Props) {
                 type="button"
                 onClick={() => onOpen(c)}
                 disabled={disabled}
-                className="rounded-full border border-line px-3 py-1 text-sm font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60"
+                className="rounded-lg border border-line shadow-sm px-3 py-1 text-sm font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none disabled:opacity-60"
               >
                 Open
               </button>
@@ -65,7 +65,7 @@ export function MyCourses({ currentId, disabled, onOpen }: Props) {
                 }}
                 disabled={disabled}
                 aria-label={`Delete ${c.outline.courseTitle}`}
-                className="rounded-full px-3 py-1 text-sm text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
+                className="rounded-lg px-3 py-1 text-sm text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
               >
                 Delete
               </button>

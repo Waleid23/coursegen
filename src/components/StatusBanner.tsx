@@ -5,7 +5,7 @@ type Props = {
 };
 
 const styles: Record<Props["kind"], string> = {
-  info: "border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-100",
+  info: "border-gold-line bg-gold-soft text-gold-ink",
   warning:
     "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200",
   error:
@@ -23,7 +23,7 @@ export function StatusBanner({ kind, message, action }: Props) {
         <button
           type="button"
           onClick={action.onClick}
-          className="shrink-0 rounded-full border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+          className="shrink-0 rounded-lg border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
         >
           {action.label}
         </button>

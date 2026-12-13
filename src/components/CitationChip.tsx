@@ -33,7 +33,7 @@ export function CitationChip({ chunk }: { chunk: NoteChunk }) {
         aria-expanded={open}
         aria-controls={popoverId}
         aria-label={`Source: your notes, chunk ${chunk.id}`}
-        className="mx-0.5 rounded bg-violet-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-violet-800 no-underline hover:bg-violet-200 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none dark:bg-violet-500/25 dark:text-violet-100 dark:hover:bg-violet-500/40"
+        className="mx-0.5 rounded bg-gold-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-gold-ink no-underline hover:bg-gold-line focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
       >
         {chunk.id}
       </button>

@@ -6,7 +6,7 @@ import { getStats } from "@/lib/metrics";
 import { buildStatTiles } from "@/lib/statsView";
 
 export const metadata: Metadata = {
-  title: "Stats · CourseCraft",
+  title: "Stats · Baam",
   robots: { index: false },
 };
 
@@ -16,12 +16,12 @@ export default function StatsPage() {
       <header className="flex flex-col gap-2">
         <Link
           href="/"
-          className="w-fit text-sm text-muted hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+          className="w-fit text-sm text-muted hover:underline focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
         >
-          ← CourseCraft
+          ← Baam
         </Link>
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">
-          How CourseCraft is doing
+        <h1 className="font-display text-4xl font-semibold tracking-tight">
+          How Baam is doing
         </h1>
         <p className="text-muted">
           Running totals since stats were turned on. No topics or personal
@@ -67,7 +67,7 @@ async function Stats() {
     <section aria-label="Stats" className="flex flex-col gap-6">
       <div className="flex flex-col gap-1 rounded-3xl border border-line bg-card p-6">
         <p className="text-sm text-muted">{hero.label}</p>
-        <p className="font-display text-6xl font-extrabold text-ink">
+        <p className="font-display text-6xl font-semibold text-ink">
           {hero.value}
         </p>
         <p className="text-sm text-muted">{hero.detail}</p>

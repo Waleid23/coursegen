@@ -12,7 +12,7 @@ export function CheckLinks({ title, topic }: { title: string; topic: string }) {
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-violet-700 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none dark:text-violet-300"
+            className="text-gold-ink underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
           >
             {link.label}
             <span className="sr-only"> search (opens in a new tab)</span>

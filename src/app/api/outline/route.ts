@@ -17,9 +17,9 @@ import { Outline, OutlineRequest, type OutlineResponse } from "@/lib/schemas";
 import { checkTopic } from "@/lib/topicCheck";
 
 const REJECTED_MESSAGE =
-  "CourseCraft can't build a course on that topic — try a different one.";
+  "Baam can't build a course on that topic — try a different one.";
 const SELF_HARM_MESSAGE =
-  "CourseCraft can't build a course on that. If you're going through a hard time, you don't have to face it alone — in the US you can call or text 988 (Suicide & Crisis Lifeline), or find a local helpline at findahelpline.com.";
+  "Baam can't build a course on that. If you're going through a hard time, you don't have to face it alone — in the US you can call or text 988 (Suicide & Crisis Lifeline), or find a local helpline at findahelpline.com.";
 
 export async function POST(request: Request): Promise<Response> {
   if (!hasGroqKey()) {

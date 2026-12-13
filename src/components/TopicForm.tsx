@@ -7,18 +7,15 @@ import { OutlineRequest, TOPIC_MAX } from "@/lib/schemas";
 const EXAMPLE_TOPICS = [
   {
     label: "How stocks work",
-    emoji: "📈",
-    tone: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
+    tone: "border border-line bg-card text-ink shadow-sm hover:border-gold",
   },
   {
     label: "Intro to Spanish",
-    emoji: "💬",
-    tone: "bg-pink-100 text-pink-800 dark:bg-pink-500/15 dark:text-pink-200",
+    tone: "border border-line bg-card text-ink shadow-sm hover:border-gold",
   },
   {
     label: "Photosynthesis",
-    emoji: "🌱",
-    tone: "bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-200",
+    tone: "border border-line bg-card text-ink shadow-sm hover:border-gold",
   },
 ];
 
@@ -46,9 +43,9 @@ export function TopicForm({ disabled, onSubmit }: Props) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-      <div className="bg-brand rounded-[1.75rem] p-[2px] shadow-xl shadow-pink-500/10">
-        <div className="flex flex-col gap-3 rounded-[calc(1.75rem-2px)] bg-card p-4 sm:p-5">
-          <label htmlFor="topic" className="font-display text-lg font-bold">
+      <div className="rounded-[1.75rem] border border-line bg-card shadow-[0_8px_30px_rgb(0_0_0/0.06)]">
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <label htmlFor="topic" className="font-display text-lg font-semibold">
             What do you want to learn?
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -61,14 +58,14 @@ export function TopicForm({ disabled, onSubmit }: Props) {
               aria-invalid={error ? true : undefined}
               aria-describedby="topic-help"
               disabled={disabled}
-              className="flex-1 rounded-2xl border border-line bg-paper px-4 py-3 text-base outline-none placeholder:text-muted/70 focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60"
+              className="flex-1 rounded-2xl border border-line bg-paper px-4 py-3 text-base outline-none placeholder:text-muted/70 focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={disabled}
-              className="bg-brand rounded-2xl px-6 py-3 font-display font-bold text-white shadow-lg shadow-pink-500/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none active:translate-y-0 disabled:translate-y-0 disabled:opacity-60"
+              className="bg-gold text-on-gold rounded-2xl px-6 py-3 font-display font-semibold shadow-lg shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none active:translate-y-0 disabled:translate-y-0 disabled:opacity-60"
             >
-              {disabled ? "Building…" : "Build my course ✦"}
+              {disabled ? "Building…" : "Build my course"}
             </button>
           </div>
           <p
@@ -81,7 +78,7 @@ export function TopicForm({ disabled, onSubmit }: Props) {
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted">Try one:</span>
-        {EXAMPLE_TOPICS.map(({ label, emoji, tone }) => (
+        {EXAMPLE_TOPICS.map(({ label, tone }) => (
           <button
             key={label}
             type="button"
@@ -91,9 +88,9 @@ export function TopicForm({ disabled, onSubmit }: Props) {
               setError(null);
               onSubmit(label, notes.trim());
             }}
-            className={`rounded-full px-3 py-1.5 font-medium transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:translate-y-0 disabled:opacity-60 ${tone}`}
+            className={`rounded-lg px-3 py-1.5 font-medium transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none disabled:translate-y-0 disabled:opacity-60 ${tone}`}
           >
-            <span aria-hidden="true">{emoji}</span> {label}
+            {label}
           </button>
         ))}
       </div>
