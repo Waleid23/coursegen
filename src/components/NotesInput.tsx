@@ -43,7 +43,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
         type="button"
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className="self-start text-sm font-medium text-blue-600 hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:opacity-60 dark:text-blue-400"
+        className="self-start text-sm font-medium text-violet-700 hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60 dark:text-violet-300"
       >
         + Learn from my notes (optional)
       </button>
@@ -56,7 +56,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
         <label htmlFor={id} className="text-sm font-medium">
           Your notes or syllabus (optional)
         </label>
-        <label className="cursor-pointer text-sm font-medium text-blue-600 hover:underline focus-within:ring-2 focus-within:ring-blue-500 dark:text-blue-400">
+        <label className="cursor-pointer text-sm font-medium text-violet-700 hover:underline focus-within:ring-2 focus-within:ring-violet-500 dark:text-violet-300">
           Upload .txt / .md
           <input
             type="file"
@@ -76,7 +76,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
         placeholder="Paste class notes, a syllabus or an article. Lessons will be based on them, with citations like [N1]."
         aria-invalid={over || undefined}
         aria-describedby={`${id}-count`}
-        className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900"
+        className="rounded-2xl border border-line bg-card px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60"
       />
       <div
         id={`${id}-count`}
@@ -84,7 +84,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
         aria-live="polite"
       >
         <span
-          className={over ? "text-red-600 dark:text-red-400" : "text-zinc-500"}
+          className={over ? "text-red-600 dark:text-red-400" : "text-muted"}
         >
           {over
             ? `Too long by ${(length - NOTES_MAX).toLocaleString("en-US")} characters — please shorten your notes.`
@@ -92,7 +92,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
               "Stays in your browser except when sent to build this course.")}
         </span>
         <span
-          className={`shrink-0 tabular-nums ${over ? "font-semibold text-red-600 dark:text-red-400" : "text-zinc-500"}`}
+          className={`shrink-0 tabular-nums ${over ? "font-semibold text-red-600 dark:text-red-400" : "text-muted"}`}
         >
           {length.toLocaleString("en-US")} / {NOTES_MAX.toLocaleString("en-US")}
         </span>
@@ -102,7 +102,7 @@ export function NotesInput({ value, onChange, disabled }: Props) {
           type="button"
           onClick={() => onChange("")}
           disabled={disabled}
-          className="self-start text-sm text-zinc-500 hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+          className="self-start text-sm text-muted hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
         >
           Clear notes
         </button>

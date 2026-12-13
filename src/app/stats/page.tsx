@@ -16,19 +16,21 @@ export default function StatsPage() {
       <header className="flex flex-col gap-2">
         <Link
           href="/"
-          className="w-fit text-sm text-zinc-500 hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+          className="w-fit text-sm text-muted hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
         >
           ← CourseCraft
         </Link>
-        <h1 className="text-3xl font-bold">How CourseCraft is doing</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">
+          How CourseCraft is doing
+        </h1>
+        <p className="text-muted">
           Running totals since stats were turned on. No topics or personal
           details are stored here.
         </p>
       </header>
       <Suspense
         fallback={
-          <p role="status" className="text-zinc-500">
+          <p role="status" className="text-muted">
             Loading stats…
           </p>
         }
@@ -46,14 +48,14 @@ async function Stats() {
     stats = await getStats();
   } catch {
     return (
-      <p className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+      <p className="rounded-lg border border-line p-4">
         Stats couldn&apos;t be loaded right now. Try again in a minute.
       </p>
     );
   }
   if (!stats) {
     return (
-      <p className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+      <p className="rounded-lg border border-line p-4">
         Stats are off. They need the optional free Upstash Redis database
         (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN).
       </p>
@@ -63,26 +65,22 @@ async function Stats() {
   const { hero, tiles } = buildStatTiles(stats);
   return (
     <section aria-label="Stats" className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1 rounded-xl border border-zinc-200 p-6 dark:border-zinc-800">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{hero.label}</p>
-        <p className="text-5xl font-semibold text-zinc-900 dark:text-zinc-50">
+      <div className="flex flex-col gap-1 rounded-3xl border border-line bg-card p-6">
+        <p className="text-sm text-muted">{hero.label}</p>
+        <p className="font-display text-6xl font-extrabold text-ink">
           {hero.value}
         </p>
-        <p className="text-sm text-zinc-500">{hero.detail}</p>
+        <p className="text-sm text-muted">{hero.detail}</p>
       </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map((tile) => (
           <li
             key={tile.label}
-            className="flex flex-col gap-1 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
+            className="flex flex-col gap-1 rounded-2xl border border-line bg-card p-4"
           >
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              {tile.label}
-            </p>
-            <p className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-              {tile.value}
-            </p>
-            <p className="text-xs text-zinc-500">{tile.detail}</p>
+            <p className="text-sm text-muted">{tile.label}</p>
+            <p className="text-2xl font-semibold text-ink">{tile.value}</p>
+            <p className="text-xs text-muted">{tile.detail}</p>
           </li>
         ))}
       </ul>

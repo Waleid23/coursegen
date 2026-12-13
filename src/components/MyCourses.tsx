@@ -1,5 +1,6 @@
 "use client";
 
+import { lessonColor } from "@/components/lessonColors";
 import type { Course } from "@/lib/schemas";
 import { deleteCourse, useSavedCourses } from "@/lib/storage";
 
@@ -16,34 +17,42 @@ export function MyCourses({ currentId, disabled, onOpen }: Props) {
 
   return (
     <section aria-labelledby="my-courses" className="flex flex-col gap-3">
-      <h2 id="my-courses" className="text-lg font-semibold">
+      <h2 id="my-courses" className="font-display text-xl font-bold">
         My courses
       </h2>
       <ul className="flex flex-col gap-2">
-        {courses.map((c) => (
+        {courses.map((c, i) => (
           <li
             key={c.id}
-            className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 ${
+            className={`flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 transition ${
               c.id === currentId
-                ? "border-blue-400 bg-blue-50 dark:border-blue-700 dark:bg-blue-950"
-                : "border-zinc-200 dark:border-zinc-800"
+                ? "border-violet-400 shadow-md shadow-violet-500/10 dark:border-violet-500/60"
+                : "border-line"
             }`}
           >
-            <div className="min-w-0">
-              <p className="truncate font-medium">{c.outline.courseTitle}</p>
-              <p className="text-xs text-zinc-500">
-                {new Date(c.createdAt).toLocaleDateString()} ·{" "}
-                {c.lessons.length} lessons
-                {c.usedNotes ? " · from your notes" : ""}
-                {c.shareId ? " · shared" : ""}
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className={`size-3 shrink-0 rounded-full ${lessonColor(i).dot}`}
+              />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">
+                  {c.outline.courseTitle}
+                </p>
+                <p className="text-xs text-muted">
+                  {new Date(c.createdAt).toLocaleDateString()} ·{" "}
+                  {c.lessons.length} lessons
+                  {c.usedNotes ? " · from your notes" : ""}
+                  {c.shareId ? " · shared" : ""}
+                </p>
+              </div>
             </div>
             <div className="flex shrink-0 gap-2">
               <button
                 type="button"
                 onClick={() => onOpen(c)}
                 disabled={disabled}
-                className="rounded-md border border-zinc-300 px-3 py-1 text-sm font-medium hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                className="rounded-full border border-line px-3 py-1 text-sm font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60"
               >
                 Open
               </button>
@@ -56,7 +65,7 @@ export function MyCourses({ currentId, disabled, onOpen }: Props) {
                 }}
                 disabled={disabled}
                 aria-label={`Delete ${c.outline.courseTitle}`}
-                className="rounded-md px-3 py-1 text-sm text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950"
+                className="rounded-full px-3 py-1 text-sm text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
               >
                 Delete
               </button>

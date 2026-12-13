@@ -557,11 +557,17 @@ export function HomeClient({ shareEnabled }: { shareEnabled: boolean }) {
               : `Writing lesson ${current + 1} of ${lessons.length}…`;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
-      <header>
-        <h1 className="text-3xl font-bold">CourseCraft</h1>
-        <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-          Type any topic and get a short beginner course in seconds.
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:py-14">
+      <header className="flex flex-col gap-3">
+        <p className="w-fit rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-muted">
+          <span aria-hidden="true">✦ </span>Free · no sign-up
+        </p>
+        <h1 className="font-display text-5xl font-extrabold tracking-tight sm:text-6xl">
+          <span className="text-brand">CourseCraft</span>
+        </h1>
+        <p className="max-w-xl text-lg text-muted">
+          Name anything you&apos;re curious about. Get a bite-sized course with
+          lessons and quizzes in seconds.
         </p>
       </header>
 
@@ -576,12 +582,18 @@ export function HomeClient({ shareEnabled }: { shareEnabled: boolean }) {
       )}
 
       {busy && (
-        <div className="sticky top-2 z-10 flex items-center justify-between gap-4 rounded-lg border border-blue-300 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200">
-          <span role="status">{statusText}</span>
+        <div className="sticky top-3 z-10 flex items-center justify-between gap-4 rounded-full border border-line bg-card/90 py-2 pr-2 pl-4 text-sm font-medium shadow-lg shadow-violet-500/10 backdrop-blur">
+          <span role="status" className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="bg-brand inline-block size-2.5 animate-ping rounded-full"
+            />
+            {statusText}
+          </span>
           <button
             type="button"
             onClick={stop}
-            className="rounded-md border border-blue-400 px-3 py-1 font-medium hover:bg-blue-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:hover:bg-blue-900"
+            className="rounded-full border border-line px-3 py-1 hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
           >
             Stop
           </button>
@@ -615,6 +627,7 @@ export function HomeClient({ shareEnabled }: { shareEnabled: boolean }) {
 
       {outline && (
         <CourseView
+          key={meta?.id ?? outline.courseTitle}
           outline={outline}
           lessons={lessons}
           chunks={input.chunks}

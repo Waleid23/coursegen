@@ -6,6 +6,13 @@ import type { NoteChunk } from "@/lib/notes";
 import type { Quiz as QuizData } from "@/lib/schemas";
 
 const LETTERS = ["A", "B", "C", "D"];
+const SCORE_EMOJI = ["💪", "🙂", "😄", "🏆"];
+const SCORE_MESSAGE = [
+  "Every expert started here. Give it another go!",
+  "Good start! Reread the lesson and try again.",
+  "So close! Nearly perfect.",
+  "Perfect score! You nailed it.",
+];
 
 type Props = { quiz: QuizData; lessonIndex: number; chunks: NoteChunk[] };
 
@@ -31,10 +38,17 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
   return (
     <section
       aria-label={`Practice quiz for lesson ${lessonIndex + 1}`}
-      className="mt-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900"
+      className="mt-8 rounded-3xl border border-line bg-paper p-4 sm:p-6"
     >
-      <h4 className="font-semibold">Practice quiz</h4>
-      <ol className="mt-3 flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <h4 className="font-display text-xl font-extrabold">
+          <span aria-hidden="true">🎯 </span>Quick check
+        </h4>
+        <p className="text-sm font-medium text-muted">
+          {answeredCount}/{quiz.questions.length} answered
+        </p>
+      </div>
+      <ol className="mt-4 flex flex-col gap-6">
         {quiz.questions.map((q, qi) => {
           const picked = answers[qi];
           const answered = picked !== null;
@@ -42,7 +56,7 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
           const groupId = `l${lessonIndex}-q${qi}`;
           return (
             <li key={qi}>
-              <p id={groupId} className="font-medium">
+              <p id={groupId} className="font-semibold">
                 {qi + 1}. {q.question}
               </p>
               {q.flagged && (
@@ -59,16 +73,14 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
                   const isPicked = picked === oi;
                   const isAnswer = oi === q.correctIndex;
                   let tone =
-                    "border-zinc-300 bg-white hover:border-blue-500 dark:border-zinc-700 dark:bg-zinc-950";
+                    "border-line bg-card hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md";
                   if (answered && isAnswer) {
-                    tone =
-                      "border-green-500 bg-green-50 dark:border-green-600 dark:bg-green-950";
+                    tone = `border-green-500 bg-green-50 dark:border-green-500/70 dark:bg-green-500/10 ${isPicked ? "animate-pop" : ""}`;
                   } else if (answered && isPicked) {
                     tone =
-                      "border-red-500 bg-red-50 dark:border-red-600 dark:bg-red-950";
+                      "border-red-400 bg-red-50 dark:border-red-500/70 dark:bg-red-500/10";
                   } else if (answered) {
-                    tone =
-                      "border-zinc-200 bg-white opacity-60 dark:border-zinc-800 dark:bg-zinc-950";
+                    tone = "border-line bg-card opacity-50";
                   }
                   return (
                     <button
@@ -77,9 +89,25 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
                       onClick={() => choose(qi, oi)}
                       disabled={answered}
                       aria-pressed={isPicked}
-                      className={`flex gap-2 rounded-lg border px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${tone}`}
+                      className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-sm transition focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none ${tone}`}
                     >
-                      <span className="font-semibold">{LETTERS[oi]}.</span>
+                      <span
+                        aria-hidden="true"
+                        className={`flex size-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold ${
+                          answered && isAnswer
+                            ? "bg-green-500 text-white"
+                            : answered && isPicked
+                              ? "bg-red-500 text-white"
+                              : "bg-paper"
+                        }`}
+                      >
+                        {answered && isAnswer
+                          ? "✓"
+                          : answered && isPicked
+                            ? "✕"
+                            : LETTERS[oi]}
+                      </span>
+                      <span className="sr-only">{LETTERS[oi]}.</span>
                       <span>{option}</span>
                     </button>
                   );
@@ -90,14 +118,12 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
                   role="status"
                   className={`mt-2 text-sm ${correct ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
                 >
-                  <strong>{correct ? "Correct!" : "Not quite."}</strong>{" "}
-                  <span className="text-zinc-700 dark:text-zinc-300">
-                    {q.explanation}
-                  </span>
+                  <strong>{correct ? "Correct! 🎉" : "Not quite."}</strong>{" "}
+                  <span className="text-muted">{q.explanation}</span>
                 </p>
               )}
               {answered && (q.sourceChunkIds?.length ?? 0) > 0 && (
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-muted">
                   From your notes:{" "}
                   {q.sourceChunkIds?.map((id) => {
                     const chunk = byId.get(id);
@@ -112,14 +138,24 @@ export function Quiz({ quiz, lessonIndex, chunks }: Props) {
         })}
       </ol>
       {finished && (
-        <div className="mt-5 flex items-center justify-between gap-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-          <p className="font-semibold" role="status">
-            Score: {score} / {quiz.questions.length}
-          </p>
+        <div className="animate-rise mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-4 shadow-md">
+          <div className="flex items-center gap-3" role="status">
+            <span aria-hidden="true" className="animate-pop text-4xl">
+              {SCORE_EMOJI[score] ?? "🌟"}
+            </span>
+            <div>
+              <p className="font-display text-2xl font-extrabold">
+                {score} / {quiz.questions.length}
+              </p>
+              <p className="text-sm text-muted">
+                {SCORE_MESSAGE[score] ?? "Nice work!"}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => setAnswers(quiz.questions.map(() => null))}
-            className="rounded-md border border-zinc-300 px-3 py-1 text-sm font-medium hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:border-zinc-700 dark:hover:bg-zinc-800"
+            className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
           >
             Try again
           </button>

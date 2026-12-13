@@ -2,7 +2,7 @@
 
 Type a topic and get a short beginner course: an outline, 3–5 lessons that stream in as they're written, and a 3-question practice quiz after each lesson. You can also paste your own notes, and the lessons will be built from them with clickable citations.
 
-**Live demo:** _coming soon (Vercel link goes here)_
+**Live demo:** https://coursegen-gamma.vercel.app
 
 ![CourseCraft showing a finished course on volcanoes](docs/screenshot.png)
 
@@ -16,7 +16,8 @@ It runs entirely on free tiers: [Groq](https://console.groq.com) for the AI, Ver
 - **Accuracy tools:** an AI-generated notice, "Check this lesson" search links (Wikipedia/Google), and a "Report a problem" button on every lesson.
 - **My courses** are saved in your browser. **Share links** make read-only copies that expire after 30 days (needs Upstash).
 - **Stats page** at `/stats` with live reliability numbers (needs Upstash).
-- Works with a keyboard, on phones, and in dark mode.
+- **One lesson at a time:** a colorful lesson path shows what's ready, what's being written and where you are, with Next/Back buttons between lessons.
+- Works with a keyboard, on phones, and in light and dark mode. Animations turn off for people who've asked their device to reduce motion.
 
 ## How it works
 

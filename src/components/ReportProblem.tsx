@@ -32,7 +32,7 @@ export function ReportProblem(props: Props) {
 
   if (state === "sent") {
     return (
-      <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p role="status" className="text-sm text-muted">
         Thanks — your report was sent.
       </p>
     );
@@ -43,7 +43,7 @@ export function ReportProblem(props: Props) {
       <button
         type="button"
         onClick={() => setState("open")}
-        className="text-sm text-zinc-500 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+        className="text-sm text-muted underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
       >
         Report a problem
       </button>
@@ -53,7 +53,7 @@ export function ReportProblem(props: Props) {
   return (
     <form
       onSubmit={submit}
-      className="flex w-full flex-col gap-2 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800"
+      className="flex w-full flex-col gap-2 rounded-2xl border border-line bg-paper p-3 text-sm"
     >
       <fieldset aria-labelledby={groupId} className="flex flex-col gap-1.5">
         <legend id={groupId} className="mb-1 font-medium">
@@ -67,7 +67,7 @@ export function ReportProblem(props: Props) {
               value={r}
               checked={reason === r}
               onChange={() => setReason(r)}
-              className="focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="focus-visible:ring-2 focus-visible:ring-violet-500"
             />
             {r}
           </label>
@@ -82,14 +82,14 @@ export function ReportProblem(props: Props) {
         <button
           type="submit"
           disabled={state === "sending"}
-          className="rounded-md bg-zinc-800 px-3 py-1 font-medium text-white hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 focus-visible:outline-none disabled:opacity-60 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          className="bg-brand rounded-full px-3 py-1 font-semibold text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none disabled:opacity-60"
         >
           {state === "sending" ? "Sending…" : "Send report"}
         </button>
         <button
           type="button"
           onClick={() => setState("closed")}
-          className="rounded-md px-3 py-1 text-zinc-600 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:text-zinc-400 dark:hover:bg-zinc-800"
+          className="rounded-full px-3 py-1 text-muted hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
         >
           Cancel
         </button>

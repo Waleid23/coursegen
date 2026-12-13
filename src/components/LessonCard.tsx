@@ -1,4 +1,5 @@
 import { CheckLinks } from "@/components/CheckLinks";
+import { lessonColor } from "@/components/lessonColors";
 import { LessonMarkdown } from "@/components/LessonMarkdown";
 import { Quiz } from "@/components/Quiz";
 import { ReportProblem } from "@/components/ReportProblem";
@@ -33,6 +34,8 @@ const statusLabel: Record<LessonStatus, string | null> = {
 
 type Props = {
   index: number;
+  /** Number of lessons in the course. */
+  total: number;
   lesson: LessonState;
   /** The user's note chunks (empty if no notes), for citation chips. */
   chunks: NoteChunk[];
@@ -46,6 +49,7 @@ type Props = {
 
 export function LessonCard({
   index,
+  total,
   lesson,
   chunks,
   topic,
@@ -53,43 +57,46 @@ export function LessonCard({
   onRetryQuiz,
 }: Props) {
   const label = statusLabel[lesson.status];
+  const color = lessonColor(index);
   const canRetry =
     onRetry && (lesson.status === "error" || lesson.status === "stopped");
 
   return (
     <article
-      className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"
+      className="animate-rise rounded-[1.75rem] border border-line bg-card p-5 shadow-xl shadow-violet-500/5 sm:p-8"
       aria-busy={lesson.status === "streaming" || lesson.status === "improving"}
     >
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-blue-600 uppercase dark:text-blue-400">
-            Lesson {index + 1}
+          <p
+            className={`font-display text-sm font-bold tracking-wide uppercase ${color.text}`}
+          >
+            Lesson {index + 1} of {total}
           </p>
-          <h3 className="text-xl font-semibold">{lesson.title}</h3>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            {lesson.goal}
-          </p>
+          <h3 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {lesson.title}
+          </h3>
+          <p className="mt-2 text-muted">{lesson.goal}</p>
         </div>
         {label && (
-          <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+          <span className="shrink-0 rounded-full bg-paper px-3 py-1 text-xs font-medium text-muted">
             {label}
           </span>
         )}
       </header>
 
       {lesson.status === "improving" && !lesson.markdown && (
-        <p className="mt-4 text-sm text-zinc-500">Improving this lesson…</p>
+        <p className="mt-4 text-sm text-muted">Improving this lesson…</p>
       )}
 
       {lesson.markdown && (
-        <div className="prose prose-zinc dark:prose-invert mt-4 max-w-none">
+        <div className="prose prose-zinc dark:prose-invert prose-headings:font-display prose-headings:tracking-tight prose-strong:text-ink prose-a:text-violet-700 mt-6 max-w-none">
           <LessonMarkdown markdown={lesson.markdown} chunks={chunks} />
         </div>
       )}
 
       {(lesson.status === "error" || canRetry) && (
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+        <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
           <span>
             {lesson.status === "error"
               ? (lesson.error ?? "Something went wrong.")
@@ -99,7 +106,7 @@ export function LessonCard({
             <button
               type="button"
               onClick={onRetry}
-              className="shrink-0 rounded-md border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+              className="shrink-0 rounded-full border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
             >
               Retry
             </button>
@@ -110,8 +117,11 @@ export function LessonCard({
       {lesson.status === "done" && lesson.quizStatus === "loading" && (
         <p
           role="status"
-          className="mt-6 rounded-lg bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400"
+          className="mt-8 flex items-center gap-2.5 rounded-2xl bg-paper px-4 py-3 text-sm text-muted"
         >
+          <span aria-hidden="true" className="animate-bounce">
+            🧠
+          </span>
           Creating practice quiz and double-checking the answers…
         </p>
       )}
@@ -125,7 +135,7 @@ export function LessonCard({
       )}
       {lesson.status === "done" &&
         (lesson.quizStatus === "error" || lesson.quizStatus === "stopped") && (
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-lg bg-zinc-50 px-4 py-3 text-sm text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+          <div className="mt-8 flex items-center justify-between gap-4 rounded-2xl bg-paper px-4 py-3 text-sm text-muted">
             <span>
               {lesson.quizStatus === "error"
                 ? (lesson.quizError ?? "Couldn't create the quiz.")
@@ -135,7 +145,7 @@ export function LessonCard({
               <button
                 type="button"
                 onClick={onRetryQuiz}
-                className="shrink-0 rounded-md border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+                className="shrink-0 rounded-full border border-current px-3 py-1 font-medium hover:opacity-80 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
               >
                 {lesson.quizStatus === "error" ? "Retry quiz" : "Create quiz"}
               </button>
@@ -143,7 +153,7 @@ export function LessonCard({
           </div>
         )}
       {lesson.status === "done" && (
-        <footer className="mt-6 flex flex-col items-start gap-3 border-t border-zinc-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
+        <footer className="mt-8 flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
           <CheckLinks title={lesson.title} topic={topic} />
           <ReportProblem
             courseTopic={topic}

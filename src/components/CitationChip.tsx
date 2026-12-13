@@ -33,7 +33,7 @@ export function CitationChip({ chunk }: { chunk: NoteChunk }) {
         aria-expanded={open}
         aria-controls={popoverId}
         aria-label={`Source: your notes, chunk ${chunk.id}`}
-        className="mx-0.5 rounded bg-blue-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-blue-800 no-underline hover:bg-blue-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:bg-blue-900 dark:text-blue-100 dark:hover:bg-blue-800"
+        className="mx-0.5 rounded bg-violet-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-violet-800 no-underline hover:bg-violet-200 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none dark:bg-violet-500/25 dark:text-violet-100 dark:hover:bg-violet-500/40"
       >
         {chunk.id}
       </button>
@@ -42,9 +42,9 @@ export function CitationChip({ chunk }: { chunk: NoteChunk }) {
           id={popoverId}
           role="dialog"
           aria-label={`Your notes, chunk ${chunk.id}`}
-          className="absolute top-full left-1/2 z-20 mt-2 block max-h-64 w-72 -translate-x-1/2 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 text-left text-sm leading-relaxed font-normal whitespace-pre-wrap text-zinc-800 shadow-lg sm:w-96 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+          className="absolute top-full left-1/2 z-20 mt-2 block max-h-64 w-72 -translate-x-1/2 overflow-y-auto rounded-lg border border-line bg-card p-3 text-left text-sm leading-relaxed font-normal whitespace-pre-wrap text-zinc-800 shadow-lg sm:w-96 dark:text-zinc-200"
         >
-          <span className="mb-1 block text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+          <span className="mb-1 block text-xs font-semibold tracking-wide text-muted uppercase">
             From your notes · {chunk.id}
           </span>
           {chunk.text}

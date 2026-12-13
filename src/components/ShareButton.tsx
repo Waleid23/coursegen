@@ -77,16 +77,16 @@ export function ShareButton({ course, onShared }: Props) {
           value={url}
           onFocus={(e) => e.target.select()}
           aria-label="Share link"
-          className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-900"
+          className="min-w-0 flex-1 rounded-md border border-line bg-card px-2 py-1 font-mono text-xs"
         />
         <button
           type="button"
           onClick={copy}
-          className="rounded-md border border-zinc-300 px-3 py-1 font-medium hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:border-zinc-700 dark:hover:bg-zinc-800"
+          className="rounded-full border border-line px-3 py-1 font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
         >
           {copied ? "Copied!" : "Copy"}
         </button>
-        <span className="w-full text-xs text-zinc-500">
+        <span className="w-full text-xs text-muted">
           Anyone with the link can view this course for 30 days.
         </span>
       </div>
@@ -99,7 +99,7 @@ export function ShareButton({ course, onShared }: Props) {
         type="button"
         onClick={share}
         disabled={state.kind === "sharing"}
-        className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-800"
+        className="rounded-full border border-line px-3 py-1.5 font-medium hover:bg-paper focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60"
       >
         {state.kind === "sharing" ? "Creating link…" : "Share"}
       </button>

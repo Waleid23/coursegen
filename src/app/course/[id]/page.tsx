@@ -20,20 +20,20 @@ export default function SharedCoursePage({
       <header className="flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="text-2xl font-bold focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+          className="font-display text-brand text-2xl font-extrabold focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
         >
           CourseCraft
         </Link>
         <Link
           href="/"
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 focus-visible:outline-none"
+          className="bg-brand rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md shadow-pink-500/20 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
         >
           Build your own course
         </Link>
       </header>
       <Suspense
         fallback={
-          <p role="status" className="text-zinc-500">
+          <p role="status" className="text-muted">
             Loading course…
           </p>
         }
@@ -63,7 +63,7 @@ async function SharedCourse({ id }: { id: string }) {
 
   return (
     <>
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-muted">
         Someone shared this course with you. Shared links expire after 30 days.
       </p>
       <CourseView
