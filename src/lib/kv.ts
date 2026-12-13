@@ -11,6 +11,8 @@ import { Redis } from "@upstash/redis";
 export type KV = {
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, opts: { ex: number }): Promise<unknown>;
+  hincrby(key: string, field: string, increment: number): Promise<number>;
+  hgetall<T extends Record<string, unknown>>(key: string): Promise<T | null>;
 };
 
 type MemoryEntry = { value: unknown; expires: number };
@@ -32,6 +34,17 @@ function memoryKV(): KV {
         expires: Date.now() + ex * 1000,
       });
       return "OK";
+    },
+    async hincrby(key, field, increment) {
+      const hit = store.get(key);
+      const hash = (hit?.value ?? {}) as Record<string, number>;
+      hash[field] = (hash[field] ?? 0) + increment;
+      store.set(key, { value: hash, expires: Number.POSITIVE_INFINITY });
+      return hash[field];
+    },
+    async hgetall<T extends Record<string, unknown>>(key: string) {
+      const hit = store.get(key);
+      return hit ? (structuredClone(hit.value) as T) : null;
     },
   };
 }

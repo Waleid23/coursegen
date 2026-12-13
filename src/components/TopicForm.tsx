@@ -4,6 +4,12 @@ import { type FormEvent, useState } from "react";
 import { NotesInput } from "@/components/NotesInput";
 import { OutlineRequest, TOPIC_MAX } from "@/lib/schemas";
 
+const EXAMPLE_TOPICS = [
+  "How stocks work",
+  "Intro to Spanish",
+  "Photosynthesis",
+];
+
 type Props = {
   disabled: boolean;
   onSubmit: (topic: string, notes: string) => void;
@@ -46,7 +52,7 @@ export function TopicForm({ disabled, onSubmit }: Props) {
         <button
           type="submit"
           disabled={disabled}
-          className="rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60"
+          className="rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 focus-visible:outline-none disabled:opacity-60"
         >
           {disabled ? "Building…" : "Build course"}
         </button>
@@ -57,6 +63,24 @@ export function TopicForm({ disabled, onSubmit }: Props) {
       >
         {error ?? `${topic.trim().length}/${TOPIC_MAX} characters`}
       </p>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-zinc-500">Try:</span>
+        {EXAMPLE_TOPICS.map((example) => (
+          <button
+            key={example}
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setTopic(example);
+              setError(null);
+              onSubmit(example, notes.trim());
+            }}
+            className="rounded-full border border-zinc-300 px-3 py-1 hover:border-blue-500 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:opacity-60 dark:border-zinc-700 dark:hover:text-blue-300"
+          >
+            {example}
+          </button>
+        ))}
+      </div>
       <NotesInput value={notes} onChange={setNotes} disabled={disabled} />
     </form>
   );

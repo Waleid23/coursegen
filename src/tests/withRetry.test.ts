@@ -2,6 +2,7 @@ import { APICallError, JSONParseError } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AiFailedError, RateLimitedError } from "@/lib/ai/errors";
+import { getCounters } from "@/lib/metrics";
 import {
   type AttemptContext,
   type RetryOptions,
@@ -56,6 +57,15 @@ const fail = (error: unknown) => async () => {
 };
 
 describe("withRetry", () => {
+  it("records one ai_call summary per call, success or failure", async () => {
+    const before = getCounters().ai_call ?? 0;
+    await withRetry(scripted(ok).fn, opts());
+    await expect(
+      withRetry(scripted(fail(apiError(401))).fn, opts()),
+    ).rejects.toBeInstanceOf(AiFailedError);
+    expect(getCounters().ai_call ?? 0).toBe(before + 2);
+  });
+
   it("returns the value on first success", async () => {
     const { fn, calls } = scripted(ok);
     const result = await withRetry(fn, opts());

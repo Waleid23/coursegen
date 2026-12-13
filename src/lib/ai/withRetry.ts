@@ -151,65 +151,98 @@ export async function withRetry<T>(
     return true;
   };
 
-  for (;;) {
-    if (signal?.aborted) throw abortError();
-    attempt++;
-    const model = models[modelIndex];
-    const started = Date.now();
+  // One summary event per call (on top of one per attempt) so the stats page
+  // can show how often retries and the fallback model saved a request.
+  const recordCall = (ok: boolean) => {
+    if (signal?.aborted) return;
+    recordMetric({
+      type: "ai_call",
+      step,
+      ok,
+      attempts: attempt,
+      usedFallback: modelIndex > 0,
+    });
+  };
 
-    try {
-      const value = await runAttempt(fn, { model, attempt }, timeoutMs, signal);
-      recordMetric({
-        type: "ai_attempt",
-        step,
-        model,
-        attempt,
-        outcome: "success",
-        latencyMs: Date.now() - started,
-      });
-      return { value, model, attempts: attempt, usedFallback: modelIndex > 0 };
-    } catch (error) {
-      const outcome: AttemptOutcome = signal?.aborted
-        ? "aborted"
-        : classifyError(error);
-      recordMetric({
-        type: "ai_attempt",
-        step,
-        model,
-        attempt,
-        outcome,
-        latencyMs: Date.now() - started,
-      });
+  try {
+    return await runLoop();
+  } catch (error) {
+    recordCall(false);
+    throw error;
+  }
 
-      if (outcome === "aborted") throw abortError();
+  async function runLoop(): Promise<RetryResult<T>> {
+    for (;;) {
+      if (signal?.aborted) throw abortError();
+      attempt++;
+      const model = models[modelIndex];
+      const started = Date.now();
 
-      if (outcome === "rate_limited") {
-        const wait = retryAfterSeconds(error);
-        if (wait !== undefined) {
-          soonestRetryAfter = Math.min(soonestRetryAfter ?? wait, wait);
+      try {
+        const value = await runAttempt(
+          fn,
+          { model, attempt },
+          timeoutMs,
+          signal,
+        );
+        recordMetric({
+          type: "ai_attempt",
+          step,
+          model,
+          attempt,
+          outcome: "success",
+          latencyMs: Date.now() - started,
+        });
+        recordCall(true);
+        return {
+          value,
+          model,
+          attempts: attempt,
+          usedFallback: modelIndex > 0,
+        };
+      } catch (error) {
+        const outcome: AttemptOutcome = signal?.aborted
+          ? "aborted"
+          : classifyError(error);
+        recordMetric({
+          type: "ai_attempt",
+          step,
+          model,
+          attempt,
+          outcome,
+          latencyMs: Date.now() - started,
+        });
+
+        if (outcome === "aborted") throw abortError();
+
+        if (outcome === "rate_limited") {
+          const wait = retryAfterSeconds(error);
+          if (wait !== undefined) {
+            soonestRetryAfter = Math.min(soonestRetryAfter ?? wait, wait);
+          }
+          if (switchToFallback(true)) continue;
+          throw new RateLimitedError(soonestRetryAfter);
         }
-        if (switchToFallback(true)) continue;
-        throw new RateLimitedError(soonestRetryAfter);
-      }
 
-      if (outcome === "model_error") {
-        if (switchToFallback(true)) continue;
+        if (outcome === "model_error") {
+          if (switchToFallback(true)) continue;
+          throw new AiFailedError(outcome, { cause: error });
+        }
+
+        if (RETRYABLE.has(outcome)) {
+          if (retriesLeft > 0) {
+            retriesLeft--;
+            const delay =
+              baseDelayMs * 2 ** retriesUsedOnModel * (0.5 + random() * 0.5);
+            retriesUsedOnModel++;
+            await sleep(delay, signal);
+            continue;
+          }
+          if (switchToFallback(false)) continue;
+        }
+
         throw new AiFailedError(outcome, { cause: error });
       }
-
-      if (RETRYABLE.has(outcome)) {
-        if (retriesLeft > 0) {
-          retriesLeft--;
-          const delay =
-            baseDelayMs * 2 ** retriesUsedOnModel * (0.5 + random() * 0.5);
-          retriesUsedOnModel++;
-          await sleep(delay, signal);
-          continue;
-        }
-        if (switchToFallback(false)) continue;
-      }
-
-      throw new AiFailedError(outcome, { cause: error });
     }
   }
 }

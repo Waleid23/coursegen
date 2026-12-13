@@ -82,7 +82,7 @@ export function ReportProblem(props: Props) {
         <button
           type="submit"
           disabled={state === "sending"}
-          className="rounded-md bg-zinc-800 px-3 py-1 font-medium text-white hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          className="rounded-md bg-zinc-800 px-3 py-1 font-medium text-white hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 focus-visible:outline-none disabled:opacity-60 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-zinc-300"
         >
           {state === "sending" ? "Sending…" : "Send report"}
         </button>
