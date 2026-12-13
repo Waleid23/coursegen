@@ -4,9 +4,11 @@
 
 Type a topic and get a short beginner course: an outline, 3–5 lessons that stream in as they're written, and a 3-question practice quiz after each lesson. You can also paste your own notes, and the lessons will be built from them with clickable citations.
 
-**Live demo:** https://coursegen-gamma.vercel.app
+**Live demo:** https://askbaam.vercel.app
 
-![Baam showing a finished course on photosynthesis](docs/screenshot.png)
+![Baam home screen: "Ask about anything. Leave knowing something." with a topic box and example topics](docs/screenshot-home.png)
+
+![A Baam course on photosynthesis: lesson list on the left, the lesson in the middle, progress and quiz scores on the right](docs/screenshot-course.png)
 
 It runs entirely on free tiers: [Groq](https://console.groq.com) for the AI, Vercel Hobby for hosting, and (optionally) Upstash Redis for caching, rate limits, share links and stats. There are no accounts and no database to set up. A Groq API key is the only thing it needs.
 
@@ -111,13 +113,6 @@ Open http://localhost:3000.
 | `DEV_MEMORY_KV`            | No       | Set to `1` locally to try the Upstash features with an in-memory store (ignored in production) |
 
 Without Upstash everything still works: rate limits fall back to memory, caching is skipped, and the Share button and stats page explain that they're unavailable.
-
-## Deploy (free)
-
-1. Push the repo to GitHub.
-2. On [vercel.com](https://vercel.com), choose **Add New → Project**, import the repo, and add `GROQ_API_KEY` under Environment Variables.
-3. Optional: create a free Redis database at [upstash.com](https://upstash.com) and add its REST URL and token to Vercel.
-4. Optional: turn on **Analytics** in the Vercel project for page-view stats.
 
 ## What I'd do next
 
