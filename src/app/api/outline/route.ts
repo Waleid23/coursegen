@@ -3,11 +3,23 @@ import { aiConfig } from "@/lib/ai/config";
 import { outlinePrompt } from "@/lib/ai/prompts";
 import { groq, hasGroqKey } from "@/lib/ai/provider";
 import { withRetry } from "@/lib/ai/withRetry";
-import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
+import { cache, getCachedCourse } from "@/lib/cache";
+import {
+  aiErrorResponse,
+  enforceLimit,
+  errorResponse,
+  readJson,
+} from "@/lib/http";
 import { recordMetric } from "@/lib/metrics";
 import { chunkNotes, stripCitations } from "@/lib/notes";
 import { stripUrls } from "@/lib/safety";
-import { Outline, OutlineRequest } from "@/lib/schemas";
+import { Outline, OutlineRequest, type OutlineResponse } from "@/lib/schemas";
+import { checkTopic } from "@/lib/topicCheck";
+
+const REJECTED_MESSAGE =
+  "CourseCraft can't build a course on that topic — try a different one.";
+const SELF_HARM_MESSAGE =
+  "CourseCraft can't build a course on that. If you're going through a hard time, you don't have to face it alone — in the US you can call or text 988 (Suicide & Crisis Lifeline), or find a local helpline at findahelpline.com.";
 
 export async function POST(request: Request): Promise<Response> {
   if (!hasGroqKey()) {
@@ -27,7 +39,52 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(message, 400, "invalid_input");
   }
   const { topic } = parsed.data;
-  const notes = chunkNotes(parsed.data.notes ?? "");
+  const notesText = parsed.data.notes?.trim() ?? "";
+  const notes = chunkNotes(notesText);
+  const usedNotes = notes.length > 0;
+
+  // Each outline request starts a course: 5 per hour per IP.
+  const limited = await enforceLimit("course", request);
+  if (limited) return limited;
+
+  // Topic-only courses can come from the cache (never courses with notes).
+  if (!usedNotes) {
+    const cachedOutline = await cache.getOutline(topic);
+    if (cache.enabled()) {
+      recordMetric({ type: "cache", step: "outline", hit: !!cachedOutline });
+    }
+    if (cachedOutline) {
+      // Already approved by the topic check when it was first built.
+      recordMetric({ type: "topic_check", result: "cached" });
+      const cachedLessons = await getCachedCourse(topic, cachedOutline);
+      recordMetric({ type: "cache", step: "course", hit: !!cachedLessons });
+      recordMetric({ type: "course_started", usedNotes, cached: true });
+      const body: OutlineResponse = {
+        outline: cachedOutline,
+        ...(cachedLessons ? { cachedLessons } : {}),
+      };
+      return Response.json(body, { headers: { "X-Cache": "hit" } });
+    }
+  }
+
+  // Screen for clearly harmful topics before spending AI quota on them.
+  const check = await checkTopic(topic, notesText, request.signal);
+  recordMetric({
+    type: "topic_check",
+    result: check.allowed
+      ? check.source === "skipped"
+        ? "skipped"
+        : "allowed"
+      : "rejected",
+    ...(check.source !== "skipped" ? { source: check.source } : {}),
+  });
+  if (!check.allowed) {
+    return errorResponse(
+      check.selfHarm ? SELF_HARM_MESSAGE : REJECTED_MESSAGE,
+      400,
+      "topic_rejected",
+    );
+  }
 
   try {
     const result = await withRetry(
@@ -58,8 +115,9 @@ export async function POST(request: Request): Promise<Response> {
             goal: clean(l.goal),
           })),
         });
-        if (urls)
+        if (urls) {
           recordMetric({ type: "urls_removed", step: "outline", count: urls });
+        }
         return cleaned;
       },
       {
@@ -71,7 +129,12 @@ export async function POST(request: Request): Promise<Response> {
         signal: request.signal,
       },
     );
-    return Response.json(result.value, {
+
+    if (!usedNotes) await cache.setOutline(topic, result.value);
+    recordMetric({ type: "course_started", usedNotes, cached: false });
+
+    const body: OutlineResponse = { outline: result.value };
+    return Response.json(body, {
       headers: { "X-Model": result.model, "X-Attempts": `${result.attempts}` },
     });
   } catch (error) {

@@ -3,6 +3,7 @@ import {
   type ApiErrorCode,
   type LessonRequest,
   Outline,
+  type OutlineResponse,
   Quiz,
   type QuizRequest,
   type QuizResponse,
@@ -15,6 +16,8 @@ export class ApiCallError extends Error {
     readonly code: ApiErrorCode | "network" | "cut_off",
     /** For rate limits: seconds until the AI quota frees up, if known. */
     readonly retryAfterSeconds?: number,
+    /** For too_many_requests: Unix ms when this visitor can try again. */
+    readonly resetAt?: number,
   ) {
     super(message);
     this.name = "ApiCallError";
@@ -25,7 +28,12 @@ async function readError(res: Response): Promise<ApiCallError> {
   try {
     const data = (await res.json()) as Partial<ApiError>;
     if (data.error && data.code) {
-      return new ApiCallError(data.error, data.code, data.retryAfterSeconds);
+      return new ApiCallError(
+        data.error,
+        data.code,
+        data.retryAfterSeconds,
+        data.resetAt,
+      );
     }
   } catch {
     // Non-JSON error body: fall through to the generic message.
@@ -61,11 +69,19 @@ export async function fetchOutline(
   topic: string,
   notes: string,
   signal: AbortSignal,
-): Promise<Outline> {
+): Promise<OutlineResponse> {
   const body = notes ? { topic, notes } : { topic };
   const res = await postJson("/api/outline", body, signal);
   if (!res.ok) throw await readError(res);
-  return Outline.parse(await res.json());
+  const data = (await res.json()) as OutlineResponse;
+  return {
+    outline: Outline.parse(data.outline),
+    cachedLessons: data.cachedLessons?.map((l) => ({
+      markdown: String(l.markdown),
+      quiz: Quiz.parse(l.quiz),
+      quizFlagged: Boolean(l.quizFlagged),
+    })),
+  };
 }
 
 export async function fetchQuiz(

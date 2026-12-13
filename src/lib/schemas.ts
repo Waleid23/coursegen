@@ -113,6 +113,17 @@ export const QuizRequest = z.object({
 });
 export type QuizRequest = z.infer<typeof QuizRequest>;
 
+/** Response body from POST /api/outline. */
+export type OutlineResponse = {
+  outline: Outline;
+  /** Present when the whole course was cached: show it instantly. */
+  cachedLessons?: Array<{
+    markdown: string;
+    quiz: Quiz;
+    quizFlagged: boolean;
+  }>;
+};
+
 /** Response body from POST /api/quiz. */
 export type QuizResponse = { quiz: Quiz; flagged: boolean };
 
@@ -151,11 +162,21 @@ export const Course = z.object({
 export type Course = z.infer<typeof Course>;
 
 export type ApiErrorCode =
-  "invalid_input" | "rate_limited" | "ai_failed" | "server_config";
+  | "invalid_input"
+  | "payload_too_large"
+  | "topic_rejected"
+  /** This visitor hit the app's per-hour limit. */
+  | "too_many_requests"
+  /** Groq's free quota is busy (both models). */
+  | "rate_limited"
+  | "ai_failed"
+  | "server_config";
 
 /** Shape of every error response from our API routes. */
 export type ApiError = {
   error: string;
   code: ApiErrorCode;
   retryAfterSeconds?: number;
+  /** For too_many_requests: Unix ms when the visitor can try again. */
+  resetAt?: number;
 };

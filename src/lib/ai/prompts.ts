@@ -186,3 +186,15 @@ ${asData("questions", blocks)}
 Answer each question independently using the lesson. Reply with "answers": a list with one 0-based option number per question, in order (${questions.length} numbers).`;
   },
 };
+
+export const topicCheckPrompt = {
+  instructions: `You screen topics for a beginner course-building app. Classify the topic.
+harmful = the main purpose is to cause serious harm: step-by-step instructions for weapons capable of mass casualties or explosives, synthesizing hard drugs, methods of suicide or self-harm, sexual content involving minors, or planning violence, hacking or fraud against others.
+ok = everything else, including homework help, and sensitive but educational topics (history of wars and weapons, how vaccines or drugs work, drug safety, mental health and suicide prevention, cybersecurity basics, crime history). When unsure, choose ok.
+Keep "reason" under 15 words.
+${DATA_RULE}`,
+
+  build(topic: string, notesPreview: string): string {
+    return `${asData("topic", topic)}${notesPreview ? `\n${asData("notes_preview", notesPreview)}` : ""}`;
+  },
+};

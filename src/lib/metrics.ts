@@ -35,6 +35,18 @@ export type MetricEvent =
     }
   | { type: "urls_removed"; step: string; count: number }
   | {
+      type: "topic_check";
+      /** Never the topic text itself. */
+      result: "allowed" | "rejected" | "skipped" | "cached";
+      source?: "blocklist" | "ai";
+    }
+  | {
+      type: "cache";
+      step: "outline" | "course" | "lesson" | "quiz";
+      hit: boolean;
+    }
+  | { type: "course_started"; usedNotes: boolean; cached: boolean }
+  | {
       type: "report";
       courseTopic: string;
       lessonIndex: number;

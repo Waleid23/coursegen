@@ -4,7 +4,13 @@ import { EmptyOutputError } from "@/lib/ai/errors";
 import { quizPrompt, verifierPrompt } from "@/lib/ai/prompts";
 import { groq, hasGroqKey } from "@/lib/ai/provider";
 import { withRetry } from "@/lib/ai/withRetry";
-import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
+import { cache } from "@/lib/cache";
+import {
+  aiErrorResponse,
+  enforceLimit,
+  errorResponse,
+  readJson,
+} from "@/lib/http";
 import { recordMetric } from "@/lib/metrics";
 import { shuffleOptions, verifyQuiz } from "@/lib/quizVerify";
 import { stripUrls } from "@/lib/safety";
@@ -41,6 +47,23 @@ export async function POST(request: Request): Promise<Response> {
   const notes = parsed.data.noteChunks ?? [];
   const validIds = new Set(notes.map((c) => c.id));
   const signal = request.signal;
+
+  const limited = await enforceLimit("ai", request);
+  if (limited) return limited;
+
+  // Quizzes for topic-only lessons can come from the cache.
+  const cacheable = notes.length === 0;
+  if (cacheable) {
+    const cached = await cache.getQuiz(topic, lessonMarkdown);
+    if (cache.enabled()) {
+      recordMetric({ type: "cache", step: "quiz", hit: !!cached });
+    }
+    if (cached) {
+      return Response.json(cached satisfies QuizResponse, {
+        headers: { "X-Cache": "hit" },
+      });
+    }
+  }
 
   // With notes, each question also names the chunks that support it.
   const quizSchema = notes.length ? GeneratedQuizWithSources : GeneratedQuiz;
@@ -176,6 +199,7 @@ export async function POST(request: Request): Promise<Response> {
       quiz: { questions: cleaned },
       flagged: stats.flagged > 0,
     };
+    if (cacheable) await cache.setQuiz(topic, lessonMarkdown, body);
     return Response.json(body);
   } catch (error) {
     if (signal.aborted) return new Response(null, { status: 499 });

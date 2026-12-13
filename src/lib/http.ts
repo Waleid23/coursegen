@@ -1,6 +1,19 @@
 import "server-only";
 import { AiFailedError, RateLimitedError } from "@/lib/ai/errors";
+import {
+  checkLimit,
+  clientIp,
+  LIMITS,
+  type LimitBucket,
+} from "@/lib/ratelimit";
 import type { ApiError, ApiErrorCode } from "@/lib/schemas";
+
+/**
+ * Max request body. Notes (15k chars) + outline, or a lesson (12k) + cited
+ * note chunks, stay well under this. Measured in characters so non-English
+ * notes (multi-byte in UTF-8) aren't penalized.
+ */
+export const MAX_BODY_CHARS = 30_000;
 
 export const RATE_LIMITED_MESSAGE =
   "Our free AI quota is busy — try again in a minute.";
@@ -9,18 +22,34 @@ export function errorResponse(
   message: string,
   status: number,
   code: ApiErrorCode,
-  extra?: Pick<ApiError, "retryAfterSeconds">,
+  extra?: Pick<ApiError, "retryAfterSeconds" | "resetAt">,
 ): Response {
   const body: ApiError = { error: message, code, ...extra };
   return Response.json(body, { status });
 }
 
-/** Parses a JSON body, returning a 400 Response if it isn't valid JSON. */
+const tooLarge = () =>
+  errorResponse("That request is too large.", 413, "payload_too_large");
+
+/**
+ * Parses a JSON body. Returns a Response instead if it's too large or not
+ * valid JSON.
+ */
 export async function readJson(
   request: Request,
 ): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
+  // Cheap check first; the header can be missing or wrong, so check again.
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > MAX_BODY_CHARS * 4) return { ok: false, response: tooLarge() };
+  let text: string;
   try {
-    return { ok: true, body: await request.json() };
+    text = await request.text();
+  } catch {
+    return { ok: false, response: tooLarge() };
+  }
+  if (text.length > MAX_BODY_CHARS) return { ok: false, response: tooLarge() };
+  try {
+    return { ok: true, body: JSON.parse(text) };
   } catch {
     return {
       ok: false,
@@ -50,4 +79,22 @@ export function aiErrorResponse(step: string, error: unknown): Response {
     502,
     "ai_failed",
   );
+}
+
+const LIMIT_MESSAGES: Record<LimitBucket, string> = {
+  course: `You've built ${LIMITS.course} courses this hour — that's the free limit.`,
+  ai: "You've made a lot of requests this hour — please take a short break.",
+  report: "Thanks — you've sent a lot of reports this hour.",
+};
+
+/** Per-IP limit check. Returns a 429 Response if over the limit. */
+export async function enforceLimit(
+  bucket: LimitBucket,
+  request: Request,
+): Promise<Response | null> {
+  const result = await checkLimit(bucket, clientIp(request));
+  if (result.success) return null;
+  return errorResponse(LIMIT_MESSAGES[bucket], 429, "too_many_requests", {
+    resetAt: result.reset,
+  });
 }

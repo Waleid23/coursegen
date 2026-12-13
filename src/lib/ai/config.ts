@@ -17,8 +17,9 @@ export const aiConfig = {
    */
   quizModel: process.env.QUIZ_MODEL || "qwen/qwen3.8-27b",
   verifierModel: process.env.VERIFIER_MODEL || "openai/gpt-oss-20b",
-  topicCheckModel:
-    process.env.TOPIC_CHECK_MODEL || "openai/gpt-oss-safeguard-20b",
+  // Groq's dedicated safeguard model allows only ~3 requests/min on the
+  // free tier, so the small general model does the (tiny) topic check.
+  topicCheckModel: process.env.TOPIC_CHECK_MODEL || "openai/gpt-oss-20b",
 
   /** Timeout for structured (JSON) calls. */
   structuredTimeoutMs: 20_000,

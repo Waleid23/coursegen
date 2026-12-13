@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.95",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "ai": "^7.1.5",
     "next": "16.5.1",
     "react": "19.3.1",

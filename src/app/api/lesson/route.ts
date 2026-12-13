@@ -4,7 +4,13 @@ import { startLessonStream } from "@/lib/ai/lessonStream";
 import { lessonPrompt } from "@/lib/ai/prompts";
 import { hasGroqKey } from "@/lib/ai/provider";
 import { withRetry } from "@/lib/ai/withRetry";
-import { aiErrorResponse, errorResponse, readJson } from "@/lib/http";
+import { cache } from "@/lib/cache";
+import {
+  aiErrorResponse,
+  enforceLimit,
+  errorResponse,
+  readJson,
+} from "@/lib/http";
 import { recordMetric } from "@/lib/metrics";
 import {
   chunkNotes,
@@ -42,6 +48,27 @@ export async function POST(request: Request): Promise<Response> {
   );
   const validIds = new Set(allChunks.map((c) => c.id));
 
+  const limited = await enforceLimit("ai", request);
+  if (limited) return limited;
+
+  // Topic-only lessons can come from the cache. Skipped when the client is
+  // regenerating (the cached version is what it wants replaced).
+  const cacheable = allChunks.length === 0;
+  if (cacheable && !regenerate) {
+    const cached = await cache.getLesson(topic, outline, lessonIndex);
+    if (cache.enabled()) {
+      recordMetric({ type: "cache", step: "lesson", hit: !!cached });
+    }
+    if (cached) {
+      return new Response(cached, {
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Cache": "hit",
+        },
+      });
+    }
+  }
+
   try {
     const result = await withRetry(
       ({ model, signal }) =>
@@ -78,6 +105,10 @@ export async function POST(request: Request): Promise<Response> {
               wordCount: check.wordCount,
               regeneration: regenerate ?? null,
             });
+            // Only cache lessons that pass the quality checks.
+            if (cacheable && check.ok) {
+              void cache.setLesson(topic, outline, lessonIndex, fullText);
+            }
           },
           onStreamError(error) {
             if (signal.aborted) return; // user pressed Stop

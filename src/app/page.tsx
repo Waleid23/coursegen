@@ -13,7 +13,7 @@ import {
   streamLesson,
 } from "@/lib/client/api";
 import { chunkNotes, type NoteChunk, validateCitations } from "@/lib/notes";
-import type { LessonRequest, Outline } from "@/lib/schemas";
+import type { LessonRequest, Outline, OutlineResponse } from "@/lib/schemas";
 import { validateLesson } from "@/lib/validate";
 
 /** What the course is built from. */
@@ -42,21 +42,50 @@ function isRateLimit(error: unknown): boolean {
   return error instanceof ApiCallError && error.code === "rate_limited";
 }
 
+/** "3:42 PM" in the visitor's own time zone. */
+function formatTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function toNotice(error: unknown): Notice {
   if (error instanceof ApiCallError) {
-    if (error.code === "rate_limited") {
-      return { kind: "warning", message: RATE_LIMIT_MESSAGE };
+    switch (error.code) {
+      case "rate_limited":
+        return { kind: "warning", message: RATE_LIMIT_MESSAGE };
+      case "too_many_requests":
+        return {
+          kind: "warning",
+          message: error.resetAt
+            ? `${error.message} You can build another at ${formatTime(error.resetAt)}.`
+            : error.message,
+        };
+      case "topic_rejected":
+      case "invalid_input":
+      case "payload_too_large":
+        return { kind: "error", message: error.message };
+      default:
+        return {
+          kind: "error",
+          message: error.message,
+          action: "retry_outline",
+        };
     }
-    return { kind: "error", message: error.message };
   }
-  return { kind: "error", message: "Something went wrong. Please try again." };
+  return {
+    kind: "error",
+    message: "Something went wrong. Please try again.",
+    action: "retry_outline",
+  };
 }
 
 function lessonError(error: unknown): string {
   if (error instanceof ApiCallError) {
-    return error.code === "rate_limited"
-      ? RATE_LIMIT_MESSAGE
-      : "Something went wrong with this lesson.";
+    if (error.code === "rate_limited") return RATE_LIMIT_MESSAGE;
+    if (error.code === "too_many_requests") return error.message;
+    return "Something went wrong with this lesson.";
   }
   return "Something went wrong with this lesson.";
 }
@@ -270,6 +299,17 @@ export default function Home() {
       return false;
     }
 
+    /** Visitor hit the app's hourly limit: stop and explain. */
+    function stopsTheRun(error: unknown): boolean {
+      if (isRateLimit(error)) return true; // notice already set
+      if (error instanceof ApiCallError && error.code === "too_many_requests") {
+        setNotice({ ...toNotice(error), action: "resume" });
+        setPhase("stopped");
+        return true;
+      }
+      return false;
+    }
+
     try {
       for (const task of tasks) {
         const i = task.index;
@@ -292,7 +332,7 @@ export default function Home() {
               if (isAbortError(error)) throw error;
               if (await waitIfRateLimited(error)) continue;
               updateLesson(i, { status: "error", error: lessonError(error) });
-              if (isRateLimit(error)) return;
+              if (stopsTheRun(error)) return;
               break; // no lesson text, so no quiz
             }
           }
@@ -308,7 +348,7 @@ export default function Home() {
                 ? RATE_LIMIT_MESSAGE
                 : "Couldn't create the quiz.",
             });
-            if (isRateLimit(error)) return;
+            if (stopsTheRun(error)) return;
           }
           break;
         }
@@ -346,19 +386,42 @@ export default function Home() {
     setPhase("outline");
 
     let plan: Outline;
+    let cachedLessons: OutlineResponse["cachedLessons"];
     try {
-      plan = await fetchOutline(newTopic, newNotes, controller.signal);
+      ({ outline: plan, cachedLessons } = await fetchOutline(
+        newTopic,
+        newNotes,
+        controller.signal,
+      ));
     } catch (error) {
       if (isAbortError(error)) {
         setPhase("idle");
         return;
       }
-      setNotice({ ...toNotice(error), action: "retry_outline" });
+      setNotice(toNotice(error));
       setPhase("error");
       return;
     }
 
     setOutline(plan);
+
+    // Whole course was cached: show it instantly, no streaming needed.
+    if (cachedLessons && cachedLessons.length === plan.lessons.length) {
+      setLessons(
+        plan.lessons.map((l, i) => ({
+          title: l.title,
+          goal: l.goal,
+          markdown: cachedLessons[i].markdown,
+          status: "done",
+          quizStatus: "done",
+          quiz: cachedLessons[i].quiz,
+          quizFlagged: cachedLessons[i].quizFlagged,
+        })),
+      );
+      setPhase("done");
+      return;
+    }
+
     setLessons(
       plan.lessons.map((l) => ({
         title: l.title,
