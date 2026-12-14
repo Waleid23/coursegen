@@ -4,7 +4,7 @@
 
 Type a topic and get a short beginner course: an outline, 3–5 lessons that stream in as they're written, and a 3-question practice quiz after each lesson. You can also paste your own notes, and the lessons will be built from them with clickable citations.
 
-**Live demo:** https://askbaam.vercel.app
+**Live demo:** https://askbaam.com
 
 ![Baam home screen: "Ask about anything. Leave knowing something." with a topic box and example topics](docs/screenshot-home.png)
 
