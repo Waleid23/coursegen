@@ -10,7 +10,7 @@ Type a topic and get a short beginner course: an outline, 3–5 lessons that str
 
 ![A Baam course on photosynthesis: lesson list on the left, the lesson in the middle, progress and quiz scores on the right](docs/screenshot-course.png)
 
-It runs entirely on free tiers: [Groq](https://console.groq.com) for the AI, Vercel Hobby for hosting, and (optionally) Upstash Redis for caching, rate limits, share links and stats. There are no accounts and no database to set up. A Groq API key is the only thing it needs.
+Built with Next.js and TypeScript, using [Groq](https://console.groq.com) for the AI, Vercel for hosting, and (optionally) Upstash Redis for caching, rate limits, share links and stats. There are no accounts and no database to set up. A Groq API key is the only thing it needs.
 
 ## Features
 
@@ -43,7 +43,7 @@ Every AI call happens in a server route handler (`src/app/api/*`). The browser n
 
 ### Reliability design
 
-Free-tier AI is fast but sometimes rate-limited, slow or malformed. Every call goes through `withRetry` (`src/lib/ai/withRetry.ts`):
+Hosted AI models are fast but sometimes rate-limited, slow or malformed. Every call goes through `withRetry` (`src/lib/ai/withRetry.ts`):
 
 | Problem                                   | What happens                                                                                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,12 +60,12 @@ Other protections:
 - **Quiz verification:** a different model answers each question without seeing the key. If it disagrees, that question is rewritten. If it still disagrees, the question is shown with a "this answer may be wrong" warning.
 - **No made-up links:** the AI is told not to suggest sources, and any URL that slips through is stripped on the server and in the browser.
 - **Abuse limits:** per-IP hourly limits (5 courses, 80 AI steps), a size cap on every request, and a harmful-topic check that lets requests through if the checker itself is down.
-- **Caching:** courses built without notes are cached for 7 days, so a repeated topic loads instantly and costs no AI quota.
+- **Caching:** courses built without notes are cached for 7 days, so a repeated topic loads instantly without calling the AI again.
 
 ### Notes-grounding design
 
 1. Notes are split into numbered chunks of 500–800 characters (`N1`, `N2`, …) on paragraph and sentence boundaries.
-2. For each lesson, the most relevant chunks are picked by keyword overlap (IDF-weighted), up to a fixed budget so prompts stay inside free-tier token limits.
+2. For each lesson, the most relevant chunks are picked by keyword overlap (IDF-weighted), up to a fixed size so prompts stay within the model's rate limits.
 3. The prompt marks notes as _data, not instructions_ (a defense against prompt injection), and asks for `[N#]` citations on claims from the notes and a "(General knowledge)" label on anything else.
 4. Every citation is checked against the chunks that were actually sent. Invalid ones are removed before display.
 5. Quizzes get only the chunks a lesson cited, and each question links back to its sources.
@@ -102,7 +102,7 @@ Open http://localhost:3000.
 
 | Name                       | Required | Purpose                                                                                        |
 | -------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
-| `GROQ_API_KEY`             | **Yes**  | Free key from [console.groq.com](https://console.groq.com)                                     |
+| `GROQ_API_KEY`             | **Yes**  | API key from [console.groq.com](https://console.groq.com)                                      |
 | `PRIMARY_MODEL`            | No       | Main model for outlines and lessons (default `openai/gpt-oss-120b`)                            |
 | `FALLBACK_MODEL`           | No       | Used when the main model fails or is rate-limited (default `qwen/qwen3.8-27b`)                 |
 | `QUIZ_MODEL`               | No       | Writes quiz questions (default `qwen/qwen3.8-27b`)                                             |
